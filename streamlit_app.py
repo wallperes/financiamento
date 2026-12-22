@@ -487,32 +487,48 @@ TAXAS_BANCOS = (
               "pelo IPCA (há também linha em TR).",
      "fontes_opera": (("Inter: SAC é a forma de amortização", "https://blog.inter.co/sac-sacre-ou-tabela-price-qual-escolher-no-financiamento"),
                       ("Inter: até 35 anos para 75% do imóvel", "https://blog.inter.co/financiamento-imobiliario-inter"))},
-    # As três linhas abaixo NÃO são taxas anunciadas: são médias dos contratos fechados em nov/2026,
-    # informadas ao Banco Central. Vêm desmarcadas; servem para testar o cenário antes de pedir cotação.
     {"nome": "Poupex (média BCB)", "indexador": "TR", "taxa": "9.76", "tipo": "efetiva", "ativo": False,
      "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
      "observacao": "Média de 0,78% a.m. (9,76% a.a. efetiva) dos contratos com taxa regulada + TR. Inclui linhas de militares e "
-                   "o Pró-Cotista do FGTS, a que você pode não ter acesso, e oscila muito: 10,61% em set, 8,48% em out e 9,76% em nov/2026.",
+                   "o Pró-Cotista do FGTS, a que você pode não ter acesso, e oscila muito: 10,61% em set, 8,48% em out e 9,76% em nov/2026. "
+                   "No Sicoob, a média equivalente ficou mais de 3 pontos abaixo da simulação real: peça a simulação antes de contar com esta taxa.",
      "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),
                 ("Poupex mantém taxas após reajustes dos bancos (nov/2026)", "https://www.poupex.com.br/noticia/tem-coisa-que-nao-pode-sair-dos-seus-planos/")),
      "sistemas": "Não confirmado (simulado em SAC)", "cota": "80", "prazo_max": 420, "confirmado": False,
      "opera": "A Poupex atende civis, tem convênios com órgãos públicos e deixa escolher o indexador (TR, IPCA, poupança ou prefixado). "
               "Material antigo cita até 90% do imóvel; não confirmei sistema, cota e prazo atuais para o público civil.",
      "fontes_opera": (("Poupex: indexadores do crédito imobiliário", "https://www.poupex.com.br/noticia/credito-imobiliario-da-fhe-poupex-oferece-as-melhores-condicoes-2/"),)},
-    {"nome": "Sicoob (média BCB)", "indexador": "TR", "taxa": "10.09", "tipo": "efetiva", "ativo": False,
-     "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
-     "observacao": "Média de 0,80% a.m. (10,09% a.a. efetiva) dos contratos com taxa regulada + TR. Cooperativa: é preciso "
-                   "associar-se, e a taxa muda conforme a cooperativa e o perfil.",
-     "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),),
+    {"nome": "Sicoob · IPCA", "indexador": "IPCA", "taxa": "9.25", "tipo": "nominal",
+     "referencia": "Simulador do Sicoob em 22/12/2026 (R$ 350 mil, 100 meses, SAC)",
+     "observacao": "Linha SFH: taxa NOMINAL de 9,25% a.a. (9,65% efetiva) + IPCA, com CET de 10,41% a.a. na simulação. "
+                   "Cooperativa: é preciso associar-se. O seguro é o da própria simulação: MIP de R$ 51,80 e DFI de R$ 27,68 "
+                   "(com a outra seguradora oferecida, R$ 58,91 e R$ 27,72).",
+     "fontes": (("Simulador de crédito imobiliário do Sicoob", "https://www.sicoob.com.br/web/creditoimobiliario/simulador"),),
      "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 420, "confirmado": True,
+     "seguro": {"mip": "51.80", "dfi": "27.68", "financiado": "350000"},
      "opera": "O Sicoob financia até 80% do valor de avaliação em até 420 meses (uma página do sistema cita até 90%). "
-              "No Pró-Cotista a cota é de 90% no SAC e 80% na Price, o que mostra que opera os dois sistemas.",
+              "No Pró-Cotista a cota é de 90% no SAC e 80% na Price, o que mostra que opera os dois sistemas. O simulador separa "
+              "a linha SFH com IPCA, de juro menor, da linha SFI com TR.",
      "fontes_opera": (("Sicoob: crédito imobiliário", "https://www.sicoob.com.br/creditoimobiliario"),
                       ("Sicoob: percentual de financiamento", "https://www.sicoob.com.br/web/creditoimobiliario/conheca/-/most_viewed_assets/4HmTTYc2QXA0/content/h%C3%A1-distin%C3%A7%C3%A3o-de-percentual-de-financiamento-para-im%C3%B3veis-novos-e-usados-"))},
+    {"nome": "Sicoob · TR", "indexador": "TR", "taxa": "12.61", "tipo": "nominal",
+     "referencia": "Simulador do Sicoob em 22/12/2026 (R$ 350 mil, 100 meses, SAC)",
+     "observacao": "Linha SFI: taxa NOMINAL de 12,61% a.a. (13,36% efetiva) + TR, com CET de 14,15% a.a. na simulação. A média que o "
+                   "Banco Central registrava para o Sicoob em nov/2026 (10,09% nas taxas reguladas; 11,39% nas de mercado) ficou bem abaixo "
+                   "disso: médias contratadas não substituem a simulação. Seguro da própria simulação: MIP de R$ 51,80 e DFI de R$ 27,68.",
+     "fontes": (("Simulador de crédito imobiliário do Sicoob", "https://www.sicoob.com.br/web/creditoimobiliario/simulador"),
+                ("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco")),
+     "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 420, "confirmado": True,
+     "seguro": {"mip": "51.80", "dfi": "27.68", "financiado": "350000"},
+     "opera": "Mesma cooperativa e mesmas regras da linha em IPCA; muda o enquadramento (SFI) e o indexador (TR).",
+     "fontes_opera": (("Sicoob: crédito imobiliário", "https://www.sicoob.com.br/creditoimobiliario"),)},
+    # As duas linhas "média BCB" NÃO são taxas anunciadas: são médias dos contratos fechados em nov/2026.
+    # No Sicoob, a média (10,09%) ficou bem abaixo da simulação real em TR (13,36%). Vêm desmarcadas.
     {"nome": "Sicredi (média BCB)", "indexador": "TR", "taxa": "10.54", "tipo": "efetiva", "ativo": False,
      "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
      "observacao": "Média de 0,84% a.m. (10,54% a.a. efetiva) dos contratos com taxa regulada + TR. Cooperativa: é preciso "
-                   "associar-se, e a taxa muda conforme a cooperativa e o perfil.",
+                   "associar-se, e a taxa muda conforme a cooperativa e o perfil. No Sicoob, a média equivalente ficou mais de 3 pontos "
+                   "abaixo da simulação real: peça a simulação antes de contar com esta taxa.",
      "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),),
      "sistemas": "SAC", "cota": "90", "prazo_max": 420, "confirmado": True,
      "opera": "O Sicredi anuncia até 90% do bem, prestações decrescentes pelo sistema de amortização constante e prazo de até 35 anos.",
@@ -845,6 +861,7 @@ class Banco:
     indexador: str = "IPCA"  # TR, IPCA ou Sem correção
     sistema: str = "SAC"     # SAC ou Price
     cota_pct: Decimal = ZERO  # crédito máximo em % da avaliação; zero = sem limite
+    mip_taxa_mensal: Decimal = ZERO  # seguro por banco: MIP como fração do saldo ao mês
 
     @property
     def fase(self) -> str:
@@ -879,8 +896,10 @@ class Banco:
             valor = decimal(getattr(self, nome))
             if valor < 0 or dinheiro(valor) != valor:
                 raise ValueError(f"{nome}: use um valor não negativo com até dois decimais.")
-        if self.seguro_modo not in ("perfil_pdf", "fixo", "estimado"):
+        if self.seguro_modo not in ("perfil_pdf", "fixo", "estimado", "por_banco"):
             raise ValueError("Modelo de seguro desconhecido.")
+        if not ZERO <= decimal(self.mip_taxa_mensal) <= Decimal("0.01"):
+            raise ValueError("O MIP mensal deve ficar entre 0% e 1% do saldo.")
         if self.seguro_modo == "perfil_pdf" and self.dfi_estimado > Decimal("71.17"):
             raise ValueError("A parte fixa estimada não pode superar o menor seguro do PDF (R$ 71,17).")
 
@@ -1163,6 +1182,9 @@ def seguro_inter(config: Banco, numero: int, saldo_corrigido: Decimal) -> Decima
     de 'Meu contrato', não uma apólice específica de cada banco."""
     if config.seguro_modo == "fixo":
         return dinheiro(config.seguro_fixo)
+    if config.seguro_modo == "por_banco":
+        # Seguro tirado da simulação do próprio banco: DFI fixo + MIP proporcional ao saldo.
+        return dinheiro(config.dfi_estimado + saldo_corrigido * config.mip_taxa_mensal)
     if config.seguro_modo == "estimado":
         # Referência informada: seguro inicial 147,85 = DFI presumido 69,14 + MIP 78,71.
         # MIP aproximado acompanha o saldo. O DFI já é escalado pelo valor do imóvel.
@@ -1693,8 +1715,9 @@ def carregar_configuracao(conteudo: bytes) -> tuple[Contrato, Inter, Indices]:
             dc["data_chaves"] = date.fromisoformat(dc["data_chaves"])
         c = Contrato(**dc)
         db = dict(dados["banco"] if "banco" in dados else dados["inter"])
-        if "cota_pct" in db:
-            db["cota_pct"] = decimal(db["cota_pct"])
+        for campo in ("cota_pct", "mip_taxa_mensal"):
+            if campo in db:
+                db[campo] = decimal(db[campo])
         db.setdefault("prazo_meses", prazo_antigo if versao == "1.0" else 240)
         # A migração preserva a escolha de pagar chaves da versão anterior.
         # Novas simulações iniciam com financiar_chaves=True.
@@ -1776,7 +1799,7 @@ def serializar(valor):
     raise TypeError(type(valor).__name__)
 
 
-def parametros_json(c, b, ix, origem, restricoes=None, bancos=None, banco_analise=None, perfil=None):
+def parametros_json(c, b, ix, origem, restricoes=None, bancos=None, banco_analise=None, perfil=None, seguros=None):
     validar_comparador(c)
     contrato = asdict(c)
     contrato.pop("regime_juros", None)  # regra única: simples
@@ -1791,6 +1814,7 @@ def parametros_json(c, b, ix, origem, restricoes=None, bancos=None, banco_analis
         "restricoes_estudo": asdict(restricoes or RestricoesEstudo()),
         "regra_modelo": "Construtora em 100 parcelas pós-chaves, juros simples; bancos em SAC ou Price, com TR, IPCA ou sem correção.",
         "bancos": list(bancos or []),
+        "seguros_bancos": list(seguros or []),
         "banco_analise": banco_analise or b.instituicao,
         "perfil": asdict(perfil) if perfil is not None else {},
         "taxas_bancos_pesquisa": TAXAS_BANCOS_PESQUISA,
@@ -1980,6 +2004,19 @@ class OfertaBanco:
     renda_min: Decimal = ZERO   # exigências da linha (zero = não há)
     renda_max: Decimal = ZERO
     imovel_max: Decimal = ZERO
+    seguro_mip_pct: Decimal = ZERO  # MIP em % do saldo ao mês, da simulação do banco (zero = estimativa geral)
+    seguro_dfi: Decimal = ZERO      # DFI mensal em reais, da simulação do banco
+
+    @property
+    def seguro_proprio(self) -> bool:
+        return self.seguro_mip_pct > 0 or self.seguro_dfi > 0
+
+    @property
+    def seguro_descrito(self) -> str:
+        if not self.seguro_proprio:
+            return "Seguro pela estimativa geral de Meu contrato."
+        return (f"Seguro da simulação do banco: MIP de {pct_br(self.seguro_mip_pct, 4)} do saldo ao mês "
+                f"+ DFI de {reais(self.seguro_dfi)} por mês.")
 
     @property
     def nominal_pct(self) -> Decimal:
@@ -2011,6 +2048,8 @@ class OfertaBanco:
             raise ValueError(f"{self.nome}: a taxa anual deve estar entre 0% e 100%.")
         if not ZERO <= decimal(self.cota_pct) <= 100:
             raise ValueError(f"{self.nome}: a cota deve estar entre 0% e 100% (zero para não limitar).")
+        if not ZERO <= decimal(self.seguro_mip_pct) <= 1 or decimal(self.seguro_dfi) < 0:
+            raise ValueError(f"{self.nome}: seguro informado fora da faixa esperada (MIP de até 1% do saldo ao mês).")
         if type(self.prazo_meses) is not int or not 1 <= self.prazo_meses <= 420:
             raise ValueError(f"{self.nome}: o prazo deve ser de 1 a 420 meses.")
         for valor in (self.tarifa_mensal, self.despesas_financiadas):
@@ -2019,10 +2058,30 @@ class OfertaBanco:
 
     def banco(self, modelo: Banco) -> Banco:
         """Configuração do motor. Do `modelo` vêm o corte e o modelo de seguro, iguais para todos."""
-        return replace(modelo, instituicao=self.nome, indexador=self.indexador, sistema=self.sistema,
-                       cota_pct=decimal(self.cota_pct), nominal_anual_pct=self.nominal_pct,
-                       tarifa_mensal=self.tarifa_mensal, despesas_financiadas=self.despesas_financiadas,
-                       prazo_meses=self.prazo_meses)
+        banco = replace(modelo, instituicao=self.nome, indexador=self.indexador, sistema=self.sistema,
+                        cota_pct=decimal(self.cota_pct), nominal_anual_pct=self.nominal_pct,
+                        tarifa_mensal=self.tarifa_mensal, despesas_financiadas=self.despesas_financiadas,
+                        prazo_meses=self.prazo_meses)
+        if self.seguro_proprio:  # o seguro informado para este banco substitui a estimativa geral
+            banco = replace(banco, seguro_modo="por_banco", mip_taxa_mensal=self.seguro_mip_pct / 100,
+                            dfi_estimado=dinheiro(self.seguro_dfi))
+        return banco
+
+
+def seguro_da_simulacao(mip, dfi, financiado) -> tuple[Decimal, Decimal]:
+    """Converte o que o simulador do banco mostra (MIP e DFI em reais, para um valor financiado)
+    em MIP como % do saldo ao mês e DFI mensal fixo."""
+    financiado = decimal(financiado)
+    if financiado <= 0:
+        raise ValueError("Informe o valor financiado na simulação do seguro.")
+    return ((decimal(mip) / financiado * 100).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP), dinheiro(dfi))
+
+
+def seguros_pesquisados() -> list[dict]:
+    """Seguros já obtidos em simulações oficiais, no formato da tabela de seguros."""
+    return [{"Banco / linha": t["nome"], "MIP na simulação (R$)": float(t["seguro"]["mip"]),
+             "DFI na simulação (R$)": float(t["seguro"]["dfi"]),
+             "Valor financiado na simulação (R$)": float(t["seguro"]["financiado"])} for t in TAXAS_BANCOS if t.get("seguro")]
 
 
 def ofertas_pesquisadas(prazo: int = 240, despesas=Decimal("5000.00")) -> tuple[OfertaBanco, ...]:
@@ -2039,7 +2098,9 @@ def ofertas_pesquisadas(prazo: int = 240, despesas=Decimal("5000.00")) -> tuple[
         cota_pct=Decimal(t.get("cota", "80")), prazo_max=t.get("prazo_max", 420), sistemas=t.get("sistemas", ""),
         opera=t.get("opera", ""), fontes_opera=t.get("fontes_opera", ()), confirmado=t.get("confirmado", True),
         renda_min=Decimal(t.get("renda_min", "0")), renda_max=Decimal(t.get("renda_max", "0")),
-        imovel_max=Decimal(t.get("imovel_max", "0"))) for t in TAXAS_BANCOS)
+        imovel_max=Decimal(t.get("imovel_max", "0")),
+        seguro_mip_pct=seguro_da_simulacao(**t["seguro"])[0] if t.get("seguro") else ZERO,
+        seguro_dfi=seguro_da_simulacao(**t["seguro"])[1] if t.get("seguro") else ZERO) for t in TAXAS_BANCOS)
 
 
 def _unico(nome: str, usados: set[str]) -> str:
@@ -2272,7 +2333,7 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
     for r in sorted((x for x in ranking if x["oferta"]), key=lambda x: x["ordem"]):
         o = r["oferta"]
         valores = [o.nome, o.indexador, o.taxa_pct, o.tipo_taxa.capitalize(), o.nominal_pct, o.efetiva_pct,
-                   o.referencia, o.observacao]
+                   o.referencia, (o.observacao + " " + o.seguro_descrito).strip()]
         for j, v in enumerate(valores, 1):
             celula(ws, row, j, v, pct if j in (3, 5, 6) else quebra if j in (7, 8) else None)
         todas = tuple(o.fontes) + tuple(o.fontes_opera)
@@ -2290,7 +2351,7 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
         "Efetiva → nominal: mensal = (1 + efetiva) ^ (1/12) − 1; nominal anual = 12 × mensal. A taxa mensal incide sobre o saldo corrigido.",
         REGRAS_GERAIS,
         "Todos os bancos partem do mesmo saldo de quitação no corte; cada um soma as próprias despesas financiadas.",
-        "Seguros: a mesma estimativa de Meu contrato para todos os bancos. MIP e DFI reais variam por banco, idade e apólice.",
+        "Seguros: estimativa geral de Meu contrato, salvo nos bancos com seguro da própria simulação (indicado nas observações). MIP e DFI reais variam por banco, idade e apólice.",
         f"Índices do BCB incorporados até {HISTORICO_BCB_ULTIMO['IPCA']} (INCC e IPCA) e {HISTORICO_BCB_ULTIMO['TR']} (TR); consulta em {HISTORICO_BCB_CONSULTA}.",
     ], row + 1):
         ws.write_string(k, 1, frase, texto)
@@ -2633,8 +2694,9 @@ def assinatura_dados(c, b, ix):
 
 
 def ofertas_atuais():
-    """Bancos válidos da tabela (com os avisos das linhas ignoradas)."""
-    return ofertas_da_tabela(st.session_state.get("bancos_atual", []), ofertas_pesquisadas())
+    """Bancos válidos da tabela (com os avisos das linhas ignoradas) e seus seguros informados."""
+    return ofertas_da_tabela(st.session_state.get("bancos_atual", []), ofertas_pesquisadas(),
+                             st.session_state.get("seguros_atual", []))
 
 
 def perfil_atual() -> Perfil:
@@ -2685,7 +2747,7 @@ def recalcular(r, modelo=None):
         return None
 
 
-def aplicar_configuracao(c, modelo, ix, fonte=None, bancos=None, banco_analise=None, perfil=None):
+def aplicar_configuracao(c, modelo, ix, fonte=None, bancos=None, banco_analise=None, perfil=None, seguros=None):
     # Os editores recebem uma base estável. Suas alterações não são reaplicadas
     # sobre uma tabela já alterada a cada rerun do Streamlit.
     for chave in list(st.session_state):
@@ -2698,6 +2760,7 @@ def aplicar_configuracao(c, modelo, ix, fonte=None, bancos=None, banco_analise=N
     entrada_itens = [{"Valor (R$)": float(v)} for v in c.valores_entrada]
     resto = c.total_pre - sum((e.valor for e in c.extras), ZERO)
     tabela = bancos or linhas_bancos(ofertas_pesquisadas())
+    seguros = seguros_pesquisados() if seguros is None else seguros
     perfil = perfil or Perfil(desconto_anual_pct=efetiva_de_nominal(ix.ipca_mensal * 1200).quantize(Decimal("0.01")))
     st.session_state.update({
         "valor_imovel": float(c.valor_imovel), "entrada": float(c.entrada),
@@ -2722,7 +2785,7 @@ def aplicar_configuracao(c, modelo, ix, fonte=None, bancos=None, banco_analise=N
         "entrada_banco": float(modelo.entrada_compra),
         "historico_importado": ix.historico,
         "fonte_indices": fonte or ("Histórico salvo + projeções" if ix.historico else "Só médias projetadas"),
-        "bancos_base": tabela, "bancos_atual": tabela,
+        "bancos_base": tabela, "bancos_atual": tabela, "seguros_base": seguros, "seguros_atual": seguros,
         "bancos_versao": st.session_state.get("bancos_versao", 0) + 1,
         "perfil_avaliacao": float(perfil.avaliacao), "perfil_renda": float(perfil.renda), "perfil_idade": perfil.idade,
         "perfil_cota": perfil.aplicar_cota, "perfil_desconto": float(perfil.desconto_anual_pct),
@@ -2814,6 +2877,8 @@ def abrir_arquivo_salvo():
             decimal(raw.get("limite_mensal_construtora", 0)), decimal(raw.get("financiamento_minimo", 0)))
         limites.validar(c)
         tabela = bancos_salvos(dados.get("bancos"))
+        # Só arquivos 7.0 trazem seguros por banco; nos anteriores vale a estimativa geral, como antes.
+        seguros = [r for r in dados.get("seguros_bancos", []) if isinstance(r, dict)]
         if not tabela:
             # Arquivo anterior à tabela de bancos: parte das linhas pesquisadas e
             # reescreve a do banco salvo com as condições que estavam no arquivo.
@@ -2836,7 +2901,8 @@ def abrir_arquivo_salvo():
         perfil.validar()
         # Executado antes de desenhar os controles: só aplica o arquivo inteiro
         # depois de validá-lo, sem sobrescrever widgets já exibidos no rerun.
-        aplicar_configuracao(c, b, ix, bancos=tabela, banco_analise=dados.get("banco_analise") or b.instituicao, perfil=perfil)
+        aplicar_configuracao(c, b, ix, bancos=tabela, banco_analise=dados.get("banco_analise") or b.instituicao,
+                             perfil=perfil, seguros=seguros)
         calcular(c, b, ix, dados.get("origem_indices", "Arquivo salvo"), limites)
         st.session_state.update(perfil="Simulação salva", tela=TELAS[1], inicio_estudo=limites.primeira_parcela,
             limite_mensal=float(limites.limite_mensal_construtora), credito_minimo=float(limites.financiamento_minimo))
@@ -3127,7 +3193,8 @@ def arquivos_resultado(r):
     a.download_button(f"Baixar Excel de {r['banco'].instituicao} (.xlsx)", r["xlsx"], "comparacao_financiamento.xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="baixar_excel", width="stretch")
     b.download_button("Salvar minha simulação (.json)", parametros_json(r["contrato"], r["banco"], r["indices"], r["origem"], r["limites"],
-            limpar_registros(st.session_state.get("bancos_atual")), r["banco"].instituicao, r["perfil"]),
+            limpar_registros(st.session_state.get("bancos_atual")), r["banco"].instituicao, r["perfil"],
+            limpar_registros(st.session_state.get("seguros_atual"))),
         "parametros.json", "application/json", key="salvar_parametros", width="stretch")
     st.caption("Excel: construtora × o banco em análise, com resumo, composição mensal, cronogramas, parâmetros e estudo de transferência. "
                "JSON: reabre contrato, tabela de bancos e perfil no aplicativo.")
@@ -3393,7 +3460,10 @@ def explicacao_modelo(r):
         st.write(f"{b.instituicao}: sistema {b.sistema}, com o saldo corrigido todo mês por {b.indexador} e juros sobre o saldo corrigido. "
                  "No SAC a amortização é o saldo corrigido dividido pelo prazo restante; na Price a prestação é recalculada sobre o saldo corrigido e o prazo restante. "
                  "A inflação futura é estimada pela média mensal escolhida e pode aumentar as prestações.")
-        st.write("O seguro automático usa uma proposta real como aproximação: DFI proporcional ao imóvel e MIP proporcional ao saldo, igual para todos os bancos. Não reproduz faixas etárias nem a apólice de cada banco.")
+        st.write("Seguro deste banco: " + ("o da simulação oficial informada em Comparar bancos (MIP proporcional ao saldo e DFI fixo)."
+                 if b.seguro_modo == "por_banco" else
+                 "estimativa geral, com DFI proporcional ao imóvel e MIP proporcional ao saldo, tirada de uma proposta real. Não reproduz faixas etárias nem a apólice do banco; "
+                 "com a simulação do banco em mãos, informe o seguro dele em Comparar bancos."))
         st.caption(f"Correção da construtora: {c.ordem_correcao} dos pagamentos. Defasagens em meses: INCC {ix.defasagem_incc if ix.defasagem_incc is not None else ix.defasagem}, IPCA construtora {ix.defasagem}, IPCA banco {ix.defasagem_banco if ix.defasagem_banco is not None else ix.defasagem}, TR banco {ix.defasagem_tr}. O marco conta como primeiro mês de juros.")
         st.write("Explicações do Inter sobre SAC, correção e seguros, que valem como referência geral:")
         for rotulo, url in FONTES_INTER.items():
@@ -3427,7 +3497,7 @@ def linhas_bancos(ofertas) -> list[dict]:
              "Despesas financiadas (R$)": float(o.despesas_financiadas)} for o in ofertas]
 
 
-def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[str]]:
+def ofertas_da_tabela(registros, pesquisadas, seguros=None) -> tuple[list[OfertaBanco], list[str]]:
     """Converte a tabela editada em ofertas válidas e devolve avisos das linhas ignoradas.
 
     A forma de operar (sistemas oferecidos, prazo máximo, exigências da linha) acompanha o
@@ -3435,6 +3505,18 @@ def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[s
     """
     referencia = {o.nome: o for o in pesquisadas}
     ofertas, avisos, usados = [], [], set()
+    proprio = {}
+    for r in limpar_registros(seguros):
+        alvo = str(r.get("Banco / linha") or "").strip()
+        valores = [r.get("MIP na simulação (R$)"), r.get("DFI na simulação (R$)"), r.get("Valor financiado na simulação (R$)")]
+        if not alvo and all(v is None for v in valores):
+            continue
+        try:
+            if not alvo or any(v is None for v in valores):
+                raise ValueError(f"Seguro de {alvo or 'banco sem nome'}: preencha banco, MIP, DFI e valor financiado da simulação.")
+            proprio[alvo] = seguro_da_simulacao(*valores)
+        except (ValueError, TypeError, InvalidOperation) as exc:
+            avisos.append(str(exc))
     for n, r in enumerate(limpar_registros(registros), 1):
         nome = str(r.get("Banco / linha") or "").strip()
         taxa = r.get("Taxa (% a.a.)")
@@ -3473,11 +3555,15 @@ def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[s
                 prazo_max=p.prazo_max if p else 420, sistemas=p.sistemas if p else "", opera=p.opera if p else "",
                 fontes_opera=p.fontes_opera if p else (), confirmado=p.confirmado if p else True,
                 renda_min=p.renda_min if p else ZERO, renda_max=p.renda_max if p else ZERO,
-                imovel_max=p.imovel_max if p else ZERO)
+                imovel_max=p.imovel_max if p else ZERO,
+                seguro_mip_pct=proprio.get(nome, (ZERO, ZERO))[0], seguro_dfi=proprio.get(nome, (ZERO, ZERO))[1])
             oferta.validar()
             ofertas.append(oferta)
         except (ValueError, TypeError, InvalidOperation) as exc:
             avisos.append(str(exc))
+    for alvo in proprio:
+        if alvo not in [str(r.get("Banco / linha") or "").strip() for r in limpar_registros(registros)]:
+            avisos.append(f"Seguro informado para '{alvo}', que não está na tabela de bancos: confira o nome.")
     return ofertas, avisos
 
 
@@ -3509,15 +3595,40 @@ def bancos_salvos(registros) -> list[dict]:
 
 
 def consolidar_bancos():
-    if "bancos_atual" in st.session_state:
-        st.session_state["bancos_base"] = limpar_registros(st.session_state["bancos_atual"])
+    for nome in ("bancos", "seguros"):
+        if nome + "_atual" in st.session_state:
+            st.session_state[nome + "_base"] = limpar_registros(st.session_state[nome + "_atual"])
     st.session_state["bancos_versao"] = st.session_state.get("bancos_versao", 0) + 1
 
 
 def restaurar_bancos():
-    linhas = linhas_bancos(ofertas_pesquisadas())
-    st.session_state.update(bancos_base=linhas, bancos_atual=linhas,
+    linhas, seguros = linhas_bancos(ofertas_pesquisadas()), seguros_pesquisados()
+    st.session_state.update(bancos_base=linhas, bancos_atual=linhas, seguros_base=seguros, seguros_atual=seguros,
                             bancos_versao=st.session_state.get("bancos_versao", 0) + 1)
+
+
+COLUNAS_SEGUROS = ["Banco / linha", "MIP na simulação (R$)", "DFI na simulação (R$)", "Valor financiado na simulação (R$)"]
+
+
+def editor_seguros(nomes):
+    """Seguro de cada banco, copiado da simulação oficial. Sem linha, vale a estimativa geral."""
+    df = pd.DataFrame(st.session_state.get("seguros_base", []), columns=COLUNAS_SEGUROS)
+    df = df.astype({"Banco / linha": "object", "MIP na simulação (R$)": "float64", "DFI na simulação (R$)": "float64",
+                    "Valor financiado na simulação (R$)": "float64"}) if len(df) else df
+    editado = st.data_editor(
+        df, num_rows="dynamic", hide_index=True, width="stretch",
+        key=f"ed_seguros_{st.session_state.get('bancos_versao', 0)}",
+        column_config={
+            "Banco / linha": st.column_config.SelectboxColumn("Banco / linha", options=nomes, required=True, width=220,
+                help="Escolha uma linha da tabela de bancos."),
+            "MIP na simulação (R$)": st.column_config.NumberColumn("MIP na simulação (R$)", min_value=0.0, step=1.0, format="%.2f",
+                required=True, help="Seguro de morte e invalidez da primeira parcela, como aparece na simulação do banco."),
+            "DFI na simulação (R$)": st.column_config.NumberColumn("DFI na simulação (R$)", min_value=0.0, step=1.0, format="%.2f",
+                required=True, help="Seguro de danos físicos ao imóvel da primeira parcela."),
+            "Valor financiado na simulação (R$)": st.column_config.NumberColumn("Valor financiado na simulação (R$)", min_value=1.0,
+                step=1000.0, format="%.2f", required=True, help="Serve para converter o MIP em percentual do saldo."),
+        })
+    st.session_state["seguros_atual"] = editado.to_dict("records")
 
 
 def editor_bancos():
@@ -3721,14 +3832,19 @@ def tela_multibancos(r):
     with st.container(border=True):
         st.markdown("**Bancos, taxas e forma de operar**")
         st.caption(f"Taxas mínimas divulgadas, pesquisadas em {TAXAS_BANCOS_PESQUISA}. Edite qualquer célula com a sua proposta, desmarque bancos "
-                   "ou adicione linhas no fim. Poupex, Sicoob e Sicredi vêm desmarcados: não anunciam taxa única, então trazem a média contratada "
-                   "no Banco Central.")
+                   "ou adicione linhas no fim. As duas linhas do Sicoob vêm do simulador oficial. Poupex e Sicredi vêm desmarcados: trazem só a "
+                   "média contratada no Banco Central, que no Sicoob ficou bem abaixo da simulação real.")
         editor_bancos()
         a, d = st.columns([1, 2.2])
         a.button("Restaurar bancos pesquisados", key="restaurar_bancos", on_click=restaurar_bancos, width="stretch")
         d.caption("Taxa efetiva é convertida para a nominal equivalente (12 × taxa mensal). Sistema e cota começam com o que cada banco pratica. "
                   "Despesas financiadas de R$ 5.000,00 são uma hipótese igual para todos.")
-    ofertas, avisos = ofertas_da_tabela(st.session_state.get("bancos_atual", []), ofertas_pesquisadas())
+        with st.expander("Seguro de cada banco, copiado da simulação oficial — opcional"):
+            st.caption("O seguro muda bastante de banco para banco. Quando você tiver a simulação de um banco, copie o MIP e o DFI da primeira "
+                       "parcela e o valor financiado: o app passa a usar esses números para ele (MIP proporcional ao saldo, DFI fixo). "
+                       "Bancos sem linha aqui usam a estimativa geral de Meu contrato, que tende a superestimar.")
+            editor_seguros([str(x.get("Banco / linha")) for x in limpar_registros(st.session_state.get("bancos_atual", [])) if x.get("Banco / linha")])
+    ofertas, avisos = ofertas_atuais()
     for aviso in avisos:
         st.warning(aviso)
     with st.expander("Como cada banco opera: SAC ou Price, cota, prazo e fontes"):
@@ -3867,15 +3983,16 @@ def tela_multibancos(r):
         for o in ofertas:
             st.markdown(f"**{o.nome}** — {o.indexador} + {o.taxa_descrita} "
                         f"(nominal usada no cálculo: {pct_br(o.nominal_pct, 4)} a.a.; efetiva: {pct_br(o.efetiva_pct, 4)} a.a.)  \n"
-                        f"*{o.referencia}.* {o.observacao}")
+                        f"*{o.referencia}.* {o.observacao} {o.seguro_descrito}")
             if o.fontes:
                 st.markdown(" · ".join(f"[{rotulo}]({url})" for rotulo, url in o.fontes))
         st.caption(BANCOS_SEM_LINHA)
     with st.expander("O que esta comparação considera e o que fica de fora"):
         st.write("**Considera:** o mesmo saldo de quitação para todos; o sistema de amortização, o indexador e a cota de cada banco; "
-                 "tarifa mensal; despesas financiadas; seguros estimados; índices reais nos meses publicados e médias nos futuros.")
-        st.write("**Fica de fora ou é aproximado:** a taxa da sua proposta (aqui são as mínimas anunciadas); o seguro MIP pela sua idade e a apólice "
-                 "de cada banco; ITBI, escritura e registro, salvo se lançados como despesa; a tarifa de avaliação do imóvel; descontos por "
+                 "tarifa mensal; despesas financiadas; o seguro da simulação oficial, quando informado, ou a estimativa geral; "
+                 "índices reais nos meses publicados e médias nos futuros.")
+        st.write("**Fica de fora ou é aproximado:** a taxa da sua proposta (aqui são as mínimas anunciadas); o seguro dos bancos sem simulação "
+                 "informada e a variação do MIP com a idade; ITBI, escritura e registro, salvo se lançados como despesa; a tarifa de avaliação do imóvel; descontos por "
                  "relacionamento; o uso de FGTS; e a análise de crédito, que pode reduzir a cota ou negar o financiamento.")
         st.write(f"A TR aplicada é a do mês anterior ao vencimento ({ix.defasagem_tr} mês de defasagem); o IPCA do banco usa "
                  f"{ix.defasagem_banco if ix.defasagem_banco is not None else ix.defasagem} meses. O valor de quitação na construtora depende da "
@@ -3944,7 +4061,7 @@ CABECALHO = """<div class="hero"><div class="selo">Simulador de financiamento ·
 <div class="titulo">Construtora × Bancos</div>
 <div class="sub">Compare o custo completo de continuar na construtora ou levar o saldo para qualquer banco, e planeje cada parcela.</div>
 <div class="chips"><span>Caixa MCMV Faixa 4</span><span>Caixa SBPE</span><span>Banco do Brasil</span><span>BRB</span>
-<span>Santander</span><span>Itaú</span><span>Bradesco</span><span>Inter</span><span>Poupex</span><span>Sicoob</span><span>Sicredi</span></div></div>"""
+<span>Santander</span><span>Itaú</span><span>Bradesco</span><span>Inter</span><span>Sicoob</span><span>Poupex</span><span>Sicredi</span></div></div>"""
 PASSOS = """<div class="passos">
 <div class="passo"><div class="n">1</div><div class="t">Meu contrato</div><div class="d">Preço, entrada, mensais, reforços, chaves, datas e índices.</div></div>
 <div class="passo"><div class="n">2</div><div class="t">Comparar bancos</div><div class="d">Ranking da construtora contra todos os bancos, com alertas.</div></div>
