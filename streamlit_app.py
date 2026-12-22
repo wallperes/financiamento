@@ -1,25 +1,33 @@
-"""Construtora × Bancos — versão 6.0, arquivo único.
+"""Construtora × Bancos — versão 7.0, arquivo único.
 
-Todo o código, o perfil de Wallace, a referência de 240 prestações do Inter, o histórico de
-INCC, IPCA e TR do Banco Central e as taxas pesquisadas dos bancos estão aqui.
-Construtora: cem mensais pós-chaves, com juros simples.
-Bancos: SAC com saldo corrigido por TR, IPCA ou sem correção (Inter, Caixa MCMV Faixa 4,
-Caixa SBPE, Banco do Brasil, Santander, Itaú, Bradesco, BRB, mais Poupex, Sicoob e Sicredi como
-linhas opcionais, e as que você adicionar).
+Compara o financiamento direto com a construtora (cem mensais pós-chaves, juros simples,
+INCC/IPCA) com QUALQUER banco. Nenhum banco é o centro da comparação: cada linha da tabela de
+bancos traz a taxa pesquisada (com fonte, data e se é nominal ou efetiva) e a forma de operar
+(SAC ou Price, indexador TR/IPCA, cota máxima, prazo máximo). As telas são:
+
+    1. Meu contrato        contrato com a construtora e projeção dos índices
+    2. Comparar bancos     ranking da construtora contra todos os bancos, com alertas
+    3. Detalhar um banco   construtora × o banco escolhido, lado a lado
+    4. Parcelas futuras    mês a mês, com a composição de cada parcela
+    5. Quando transferir   o melhor mês de repasse para o banco escolhido
 
 Executar com o Python já instalado no computador (sem ambiente virtual):
     python -m pip install "streamlit>=1.49,<2" "pandas>=2.2,<4" "altair>=5,<7" "xlsxwriter>=3.2,<4"
     python -m streamlit run streamlit_app.py
 
-Não depende de motor.py, relatorios.py, CSVs ou diretório de dados, e não consulta a internet
-ao rodar: os índices publicados até a data de consulta estão incorporados abaixo. A busca no
-Banco Central continua disponível como opção, só quando você clicar no botão.
+Tudo está neste arquivo: o exemplo de Wallace, o histórico de INCC, IPCA e TR do Banco Central
+(o aplicativo não consulta a internet ao rodar; a busca no BCB é opcional, por botão), as
+médias geométricas já calculadas, as taxas e regras de cada banco e a referência de seguro.
 
+O que o cálculo considera: mesmo saldo de quitação para todos os bancos; sistema, indexador,
+cota e custos de cada um; complemento à vista quando a cota não cobre o saldo; verificação
+de renda (30%), idade (80 anos e 6 meses) e exigências do MCMV; soma nominal e valor presente.
+O que é aproximado: taxas mínimas anunciadas (não a sua proposta), seguro igual para todos os
+bancos, sem ITBI/registro salvo se informados. É uma estimativa para decidir com mais
+informação; não substitui a simulação oficial e o CET de cada banco.
+
+Arquivos parametros.json das versões 1.0 a 6.0 continuam abrindo, com os mesmos totais.
 A cor de destaque roxa é aplicada pelo próprio arquivo; não é preciso config.toml.
-
-Novidades da 6.0: TR (SGS 226); médias geométricas de 36 e 48 meses e de 10 anos para INCC,
-IPCA e TR; motor SAC por instituição e indexador; tela Comparar bancos com ranking, gráficos
-e exportação. Arquivos parametros.json das versões 1.0 a 5.0 continuam abrindo.
 """
 from __future__ import annotations
 
@@ -386,81 +394,149 @@ adverso, use a média de 10 anos ou digite valores próprios.
 # TAXAS DOS BANCOS — pesquisa feita em 22/12/2026. Todas são taxas mínimas ("a partir de");
 # a taxa de cada proposta depende de renda, relacionamento, prazo e idade.
 TAXAS_BANCOS_PESQUISA = "22/12/2026"
+# Cada linha traz a TAXA (com fonte e data) e COMO O BANCO OPERA: sistema de amortização,
+# cota máxima sobre a avaliação, prazo máximo. "confirmado" indica se a forma de operar veio
+# de página do próprio banco ou de norma; quando não, a interface avisa.
 TAXAS_BANCOS = (
     {"nome": "Caixa · MCMV Faixa 4", "indexador": "TR", "taxa": "10.00", "tipo": "nominal",
      "referencia": "Regra vigente em dez/2026 (Portaria MCID 333/2026)",
      "observacao": "Linha Classe Média do Minha Casa, Minha Vida: taxa NOMINAL de 10% a.a. + TR, a mesma para "
-                   "quem tem ou não conta no FGTS (o desconto de cotista só existe nas Faixas 1 a 3). Exige renda "
-                   "familiar bruta de R$ 9.600,01 a R$ 13.000, imóvel de até R$ 600 mil, entrada mínima de 20% "
-                   "e não possuir outro imóvel residencial. Em 17/12/2026 o Conselho Curador do FGTS aprovou 9% a.a. "
-                   "para renda de até R$ 11,6 mil a partir de 2027; a portaria ainda não saiu.",
+                   "quem tem ou não conta no FGTS (o desconto de cotista só existe nas Faixas 1 a 3). Em 17/12/2026 o "
+                   "Conselho Curador do FGTS aprovou 9% a.a. para renda de até R$ 11,6 mil a partir de 2027; a portaria ainda não saiu.",
      "fontes": (("Caixa informa taxa nominal de 10% a.a. (MaisHM, dez/2026)", "https://maishm.com.br/blog/faixas-do-minha-casa-minha-vida/"),
                 ("Ministério das Cidades: taxa nominal de 10% a.a. (Portas, out/2026)", "https://portas.com.br/noticias/caixa-nao-preve-mcmv-para-renda-de-ate-r-21-mil-no-curto-prazo/"),
-                ("Redução aprovada para 2027 (Mix Vale, 20/12/2026)", "https://www.mixvale.com.br/2026/12/20/fgts-reduz-juros-do-minha-casa-minha-vida-e-sobe-teto-de-imovel"))},
+                ("Redução aprovada para 2027 (Mix Vale, 20/12/2026)", "https://www.mixvale.com.br/2026/12/20/fgts-reduz-juros-do-minha-casa-minha-vida-e-sobe-teto-de-imovel")),
+     "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 420, "confirmado": True,
+     "renda_min": "9600.01", "renda_max": "13000", "imovel_max": "600000",
+     "opera": "Exige renda familiar bruta de R$ 9.600,01 a R$ 13.000, imóvel de até R$ 600 mil, entrada mínima de 20% e "
+              "não ter outro imóvel residencial. Prazo de até 35 anos. Há relatos de cota efetiva menor, de 60% a 70%, conforme a análise de crédito.",
+     "fontes_opera": (("Regras da Classe Média (Hub Invest Imóveis)", "https://blog.hubinvestimoveis.com.br/minha-casa-minha-vida-classe-media-a-faixa-ate-13-mil/"),
+                      ("Caixa: sistemas SAC e Price", "https://www.caixa.gov.br/voce/habitacao/perguntas-frequentes-novos-financiamentos"))},
     {"nome": "Caixa · SBPE", "indexador": "TR", "taxa": "10.99", "tipo": "efetiva",
      "referencia": "Caixa Notícias de 28/10/2026, conferida em 03/12/2026",
-     "observacao": "Taxa EFETIVA a partir de 10,99% a.a. + TR, prazo de até 420 meses, até 80% do imóvel no SAC. "
-                   "Com salário na Caixa, débito automático e outro produto, o radar MySide de dez/2026 registra a partir de 10,26%.",
+     "observacao": "Taxa EFETIVA a partir de 10,99% a.a. + TR. Com salário na Caixa, débito automático e outro produto, "
+                   "o radar MySide de dez/2026 registra a partir de 10,26%.",
      "fontes": (("Tabela com fonte Caixa Notícias (N8, 03/12/2026)", "https://n8incorporadora.com/blog/financiamento-imobiliario-2027"),
-                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario"))},
+                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario")),
+     "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 420, "confirmado": True,
+     "opera": "A Caixa oferece SAC e Tabela Price. No SBPE financia até 80% do imóvel no SAC e até 70% na Price, em até 35 anos, "
+              "com a TR corrigindo o saldo devedor. Parcela limitada a 30% da renda bruta familiar.",
+     "fontes_opera": (("Caixa: perguntas frequentes (SAC, Price, prazo)", "https://www.caixa.gov.br/voce/habitacao/perguntas-frequentes-novos-financiamentos"),
+                      ("Cota de 80% no SAC e 70% na Price (Agência Brasil, dez/2025)", "https://www.opovo.com.br/noticias/economia/2025/12/09/amp/caixa-libera-contratacao-de-mais-de-um-financiamento-imobiliario.html"))},
     {"nome": "Banco do Brasil", "indexador": "TR", "taxa": "11.60", "tipo": "efetiva",
-     "referencia": "Radar MySide 12/2026 e Larya 17/12/2026",
+     "referencia": "Radar MySide 12/2026 e Larya 22/12/2026",
      "observacao": "A partir de 11,60% a.a. + TR. O radar MySide não diz se a taxa é nominal ou efetiva; o ranking "
                    "da Larya a classifica como efetiva, e assim ela foi tratada.",
      "fontes": (("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario"),
-                ("Larya, consulta de 17/12/2026", "https://larya.com.br/melhor-taxa"))},
+                ("Larya, taxas por banco", "https://larya.com.br/melhor-taxa")),
+     "sistemas": "SAC (Price em algumas linhas)", "cota": "80", "prazo_max": 420, "confirmado": False,
+     "opera": "Prazo de até 420 meses e cota de até 80% no SBPE, segundo guias de mercado; a linha em IPCA do banco usa SAC. "
+              "Não achei página do BB que confirme sistema e cota da linha em TR: confira na simulação do banco.",
+     "fontes_opera": (("Condições do BB (SP Imóvel, 2026)", "https://www.spimovel.com.br/blog/financiamento-imobiliario-taxas-de-juros-do-banco-do-brasil/3214/"),)},
+    {"nome": "BRB", "indexador": "TR", "taxa": "11.36", "tipo": "efetiva",
+     "referencia": "Larya, consulta de 22/12/2026",
+     "observacao": "Taxa de referência de 11,36% a.a. + TR, classificada como efetiva no ranking da Larya. Banco do Distrito "
+                   "Federal que, segundo a Larya, atende o restante do país por correspondentes bancários.",
+     "fontes": (("Larya, taxas por banco", "https://larya.com.br/melhor-taxa"),),
+     "sistemas": "SAC (Price não confirmada)", "cota": "80", "prazo_max": 420, "confirmado": False,
+     "opera": "A Larya simula o BRB em SAC, com prazo de 360 ou 420 meses, e cita cota de até 90% em casos específicos. "
+              "Usei 80% por prudência. Sem confirmação em página do banco.",
+     "fontes_opera": (("Como funciona o financiamento do BRB (Larya)", "https://larya.com.br/blog/omo-funciona-financiamento-imobiliario-brb/"),)},
     {"nome": "Santander", "indexador": "TR", "taxa": "12.49", "tipo": "efetiva",
      "referencia": "Vigente desde 30/10/2026; radar MySide 12/2026",
      "observacao": "Taxa mínima elevada de 11,69% para 12,49% a.a. + TR em 30/10/2026. As notícias não informam "
                    "se é nominal ou efetiva; tratada como efetiva, como no ranking da Larya.",
      "fontes": (("Santander eleva juros para 12,49% (Paraíba Business)", "https://paraibabusiness.com.br/santander-eleva-juros-do-credito-imobiliario-para-1249-ao-ano/"),
-                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario"))},
+                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario")),
+     "sistemas": "SAC", "cota": "90", "prazo_max": 420, "confirmado": True,
+     "opera": "O site do Santander anuncia até 90% do imóvel residencial em até 35 anos, com TR; os comparativos listam SAC "
+              "como o sistema do banco. A cota final depende da análise individual.",
+     "fontes_opera": (("Santander: crédito imobiliário", "https://www.santander.com.br/banco/credito-financiamento-imobiliario"),)},
     {"nome": "Itaú", "indexador": "TR", "taxa": "12.95", "tipo": "efetiva",
      "referencia": "Vigente desde 29/10/2026",
      "observacao": "Taxa mínima de 12,95% a.a. + TR para quem não é do segmento Private; os 12,89% que aparecem em "
                    "rankings ficaram restritos ao Private. Tipo não informado nas notícias; tratada como efetiva.",
      "fontes": (("Itaú eleva taxa mínima para 12,95% (SBT News, 29/10/2026)", "https://sbtnews.sbt.com.br/noticia/economia/bancos-aumentam-taxa-para-financiamento-da-casa-propria"),
-                ("12,89% restrito ao Private (SCC10)", "https://scc10.com.br/economia/itau-tambem-juros-do-financiamento-da-casa-propria/"))},
+                ("12,89% restrito ao Private (SCC10)", "https://scc10.com.br/economia/itau-tambem-juros-do-financiamento-da-casa-propria/")),
+     "sistemas": "SAC", "cota": "90", "prazo_max": 420, "confirmado": True,
+     "opera": "O Itaú pede entrada a partir de 10% (cota de até 90%) e dá até 35 anos para pagar. Os guias descrevem o SAC como "
+              "sistema do banco; um deles cita também Price.",
+     "fontes_opera": (("Itaú: como financiar um imóvel", "https://blog.itau.com.br/artigos/saiba-como-financiar-um-imovel"),
+                      ("Condições do Itaú (SP Imóvel, 2026)", "https://www.spimovel.com.br/blog/financiamento-imobiliario-taxas-de-juros-do-itau/3192/"))},
     {"nome": "Bradesco", "indexador": "TR", "taxa": "15.00", "tipo": "efetiva",
      "referencia": "Tabela vigente desde 26/10/2026; radar MySide 12/2026",
      "observacao": "Linha principal a partir de TR + 15,00% a.a. (Private: 13,60%), conforme comunicado do banco aos "
-                   "parceiros. Tipo não informado; tratada como efetiva. A média contratada no Bradesco em set/2026, "
-                   "segundo o Banco Central, foi bem menor (12,24% nas taxas de mercado), então vale negociar.",
+                   "parceiros. Tipo não informado; tratada como efetiva. A média contratada no Bradesco em nov/2026, "
+                   "segundo o Banco Central, foi bem menor (11,80% nas taxas reguladas), então vale negociar.",
      "fontes": (("Bradesco sobe juros (ImobiBrasil, comunicado de 26/10/2026)", "https://www.imobibrasil.com.br/blog/bradesco-sobe-juros-do-financiamento-imobiliario/"),
-                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario"))},
-    {"nome": "BRB", "indexador": "TR", "taxa": "11.36", "tipo": "efetiva",
-     "referencia": "Larya, consulta de 22/12/2026",
-     "observacao": "Taxa de referência de 11,36% a.a. + TR, classificada como efetiva no ranking da Larya. O BRB é o banco do "
-                   "Distrito Federal e, segundo a Larya, atende o restante do país por correspondentes bancários. "
-                   "Fica acima da Caixa; entra por ser o banco anunciado mais próximo dela.",
-     "fontes": (("Larya, taxas por banco", "https://larya.com.br/melhor-taxa"),)},
+                ("Radar MySide, atualizado em 18/12/2026", "https://myside.com.br/guia-imoveis/taxa-juros-financiamento-imobiliario")),
+     "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 360, "confirmado": True,
+     "opera": "A cartilha do Bradesco prevê SAC e Tabela Price. Financia até 80% do valor de avaliação. As fontes divergem "
+              "sobre o prazo máximo (360 ou 420 meses); usei 360.",
+     "fontes_opera": (("Cartilha de crédito imobiliário do Bradesco", "https://banco.bradesco/assets/exclusive/pdf/emprestimos-e-financiamentos/cartilha-credito-imobiliario.pdf"),
+                      ("Cota e renda no Bradesco (Larya)", "https://larya.com.br/blog/como-funciona-o-financiamento-imobiliario-do-bradesco-2026/"))},
+    {"nome": "Inter", "indexador": "IPCA", "taxa": "10.02", "tipo": "nominal",
+     "referencia": "Cotação de referência; piso da ajuda do Inter em 22/12/2026",
+     "observacao": "Taxa NOMINAL de 10,02% a.a. + IPCA da cotação de referência, equivalente a 10,49% a.a. efetiva. É o mesmo "
+                   "piso que a ajuda do Inter exibia em 22/12/2026 (IPCA + 10,49% a.a.); outra página do banco ainda anunciava 9,99%. "
+                   "O Banco Central registra contratos do Inter em TR com média de 9,45% a.a. em nov/2026: vale pedir a cotação em TR.",
+     "fontes": (("Ajuda do Inter: residencial a partir de 10,49% a.a. + IPCA", "https://ajuda.inter.co/imobiliario/quais-as-taxas-do-credito-imobiliario-inter"),
+                ("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco")),
+     "sistemas": "SAC", "cota": "75", "prazo_max": 420, "confirmado": True,
+     "opera": "O Inter informa que amortiza pelo SAC, financia até 75% do imóvel e dá até 35 anos. O saldo é corrigido todo mês "
+              "pelo IPCA (há também linha em TR).",
+     "fontes_opera": (("Inter: SAC é a forma de amortização", "https://blog.inter.co/sac-sacre-ou-tabela-price-qual-escolher-no-financiamento"),
+                      ("Inter: até 35 anos para 75% do imóvel", "https://blog.inter.co/financiamento-imobiliario-inter"))},
     # As três linhas abaixo NÃO são taxas anunciadas: são médias dos contratos fechados em nov/2026,
     # informadas ao Banco Central. Vêm desmarcadas; servem para testar o cenário antes de pedir cotação.
     {"nome": "Poupex (média BCB)", "indexador": "TR", "taxa": "9.76", "tipo": "efetiva", "ativo": False,
      "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
      "observacao": "Média de 0,78% a.m. (9,76% a.a. efetiva) dos contratos com taxa regulada + TR. Inclui linhas de militares e "
-                   "o Pró-Cotista do FGTS, a que você pode não ter acesso, e oscila muito: 10,61% em set, 8,48% em out e 9,76% em nov/2026. "
-                   "A Poupex atende civis e tem convênios com órgãos públicos; a taxa do seu perfil só sai na simulação.",
+                   "o Pró-Cotista do FGTS, a que você pode não ter acesso, e oscila muito: 10,61% em set, 8,48% em out e 9,76% em nov/2026.",
      "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),
-                ("Poupex mantém taxas após reajustes dos bancos (nov/2026)", "https://www.poupex.com.br/noticia/tem-coisa-que-nao-pode-sair-dos-seus-planos/"))},
+                ("Poupex mantém taxas após reajustes dos bancos (nov/2026)", "https://www.poupex.com.br/noticia/tem-coisa-que-nao-pode-sair-dos-seus-planos/")),
+     "sistemas": "Não confirmado (simulado em SAC)", "cota": "80", "prazo_max": 420, "confirmado": False,
+     "opera": "A Poupex atende civis, tem convênios com órgãos públicos e deixa escolher o indexador (TR, IPCA, poupança ou prefixado). "
+              "Material antigo cita até 90% do imóvel; não confirmei sistema, cota e prazo atuais para o público civil.",
+     "fontes_opera": (("Poupex: indexadores do crédito imobiliário", "https://www.poupex.com.br/noticia/credito-imobiliario-da-fhe-poupex-oferece-as-melhores-condicoes-2/"),)},
     {"nome": "Sicoob (média BCB)", "indexador": "TR", "taxa": "10.09", "tipo": "efetiva", "ativo": False,
      "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
      "observacao": "Média de 0,80% a.m. (10,09% a.a. efetiva) dos contratos com taxa regulada + TR. Cooperativa: é preciso "
                    "associar-se, e a taxa muda conforme a cooperativa e o perfil.",
-     "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),
-                ("Crédito imobiliário Sicoob", "https://www.sicoob.com.br/web/creditoimobiliario"))},
+     "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),),
+     "sistemas": "SAC ou Price", "cota": "80", "prazo_max": 420, "confirmado": True,
+     "opera": "O Sicoob financia até 80% do valor de avaliação em até 420 meses (uma página do sistema cita até 90%). "
+              "No Pró-Cotista a cota é de 90% no SAC e 80% na Price, o que mostra que opera os dois sistemas.",
+     "fontes_opera": (("Sicoob: crédito imobiliário", "https://www.sicoob.com.br/creditoimobiliario"),
+                      ("Sicoob: percentual de financiamento", "https://www.sicoob.com.br/web/creditoimobiliario/conheca/-/most_viewed_assets/4HmTTYc2QXA0/content/h%C3%A1-distin%C3%A7%C3%A3o-de-percentual-de-financiamento-para-im%C3%B3veis-novos-e-usados-"))},
     {"nome": "Sicredi (média BCB)", "indexador": "TR", "taxa": "10.54", "tipo": "efetiva", "ativo": False,
      "referencia": "Média contratada em nov/2026 (Banco Central); não é oferta",
      "observacao": "Média de 0,84% a.m. (10,54% a.a. efetiva) dos contratos com taxa regulada + TR. Cooperativa: é preciso "
                    "associar-se, e a taxa muda conforme a cooperativa e o perfil.",
-     "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),)},
+     "fontes": (("Taxas médias por instituição, BCB nov/2026 (Conexão Imóveis)", "https://conexaoimoveis.com.br/tabelas/taxa-financiamento-por-banco"),),
+     "sistemas": "SAC", "cota": "90", "prazo_max": 420, "confirmado": True,
+     "opera": "O Sicredi anuncia até 90% do bem, prestações decrescentes pelo sistema de amortização constante e prazo de até 35 anos.",
+     "fontes_opera": (("Sicredi: crédito imobiliário", "https://www.sicredi.com.br/site/credito/para-voce/credito-imobiliario/"),)},
+)
+# Regras gerais do financiamento habitacional usadas nas verificações.
+REGRAS_GERAIS = (
+    "Todos os bancos em que encontrei a informação operam o SAC (para a Poupex não confirmei); Caixa, Bradesco e Sicoob "
+    "também oferecem a Tabela Price. A norma do Conselho "
+    "Monetário (Resolução 4.676/2018) limita o crédito a 80% da avaliação do imóvel, ou 90% quando o sistema é SAC, e é dela "
+    "a tarifa mensal de administração de R$ 25,00. Os bancos limitam a parcela a 30% da renda bruta familiar e exigem que "
+    "idade + prazo não passe de 80 anos e 6 meses. Os seguros MIP (morte e invalidez, cresce com a idade) e DFI (danos ao "
+    "imóvel) são obrigatórios e mudam de banco para banco."
+)
+FONTES_REGRAS = (
+    ("Resolução CMN 4.676/2018 (Banco Central)", "https://normativos.bcb.gov.br/Lists/Normativos/Attachments/50628/Res_4676_v12_L.pdf"),
+    ("Tarifa de administração de R$ 25,00 e limite de idade (CCCPM/Marinha)", "https://www.marinha.mil.br/cccpm/node/730"),
+    ("Inter: limite de 30% da renda (Lei 8.692/1993)", "https://blog.inter.co/duvidas-comuns-sobre-financiamento-imobiliario"),
+    ("Seguro MIP cresce com a idade (B3 Bora Investir)", "https://borainvestir.b3.com.br/objetivos-financeiros/organizar-as-contas/ha-uma-regra-de-ouro-para-baratear-o-financiamento-imobiliario-saiba-qual/"),
 )
 # Pesquisados e deixados de fora em 22/12/2026: Nubank e Mercado Pago não ofereciam financiamento para
 # compra de imóvel; o C6 Bank só tinha crédito com garantia de imóvel (para quem já é dono) e consórcio.
 BANCOS_SEM_LINHA = ("Nubank e Mercado Pago não ofereciam financiamento para compra de imóvel em 22/12/2026; "
                     "o C6 Bank só tinha crédito com garantia de imóvel e consórcio. Por isso não aparecem na tabela.")
-FONTE_INTER = (("Ajuda do Inter: residencial a partir de 10,49% a.a. + IPCA (consulta em 22/12/2026)",
-                "https://ajuda.inter.co/imobiliario/quais-as-taxas-do-credito-imobiliario-inter"),)
 # Paleta categórica (ordem fixa por instituição) nos passos claro e escuro.
 CORES_SERIES = {"light": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
                 "dark": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]}
@@ -526,6 +602,9 @@ def dividir_centavos(total: Decimal, numero: int) -> list[Decimal]:
 
 # ÍNDICES INCORPORADOS, INDEXADORES E CONVERSÃO DE TAXAS
 INDEXADORES = ("TR", "IPCA", "Sem correção")
+SISTEMAS = ("SAC", "Price")
+LIMITE_IDADE_MESES = 80 * 12 + 6        # idade + prazo ao fim do contrato
+COMPROMETIMENTO_RENDA = Decimal("0.30")  # parcela sobre a renda bruta familiar
 FONTE_EMBUTIDA = "Histórico BCB incorporado + projeções"
 
 
@@ -749,9 +828,9 @@ class Contrato:
 
 
 @dataclass(frozen=True)
-class Inter:
-    """Condições de um banco no SAC. O nome da classe é mantido por compatibilidade;
-    `Banco` é o mesmo tipo e serve a qualquer instituição e indexador."""
+class Banco:
+    """Condições de qualquer banco: taxa nominal, indexador, sistema de amortização,
+    cota máxima, tarifa, despesas e modelo de seguro. `Inter` é um apelido antigo."""
     nominal_anual_pct: Decimal = Decimal("10.02")
     despesas_financiadas: Decimal = Decimal("5000.00")
     tarifa_mensal: Decimal = Decimal("25.00")
@@ -764,10 +843,12 @@ class Inter:
     apos_parcela: int = 0
     instituicao: str = "Inter"
     indexador: str = "IPCA"  # TR, IPCA ou Sem correção
+    sistema: str = "SAC"     # SAC ou Price
+    cota_pct: Decimal = ZERO  # crédito máximo em % da avaliação; zero = sem limite
 
     @property
     def fase(self) -> str:
-        return f"{self.instituicao} / SAC"
+        return f"{self.instituicao} / {self.sistema}"
 
     @property
     def taxa_mensal(self) -> Decimal:
@@ -780,6 +861,10 @@ class Inter:
     def validar(self):
         if self.indexador not in INDEXADORES:
             raise ValueError("Indexador do banco desconhecido: use TR, IPCA ou Sem correção.")
+        if self.sistema not in SISTEMAS:
+            raise ValueError("Sistema de amortização desconhecido: use SAC ou Price.")
+        if not ZERO <= decimal(self.cota_pct) <= 100:
+            raise ValueError("A cota de financiamento deve estar entre 0% e 100%.")
         if not str(self.instituicao).strip() or "/" in str(self.instituicao):
             raise ValueError("Informe o nome da instituição, sem barras.")
         if type(self.apos_parcela) is not int or self.apos_parcela < 0:
@@ -800,7 +885,7 @@ class Inter:
             raise ValueError("A parte fixa estimada não pode superar o menor seguro do PDF (R$ 71,17).")
 
 
-Banco = Inter
+Inter = Banco  # nome usado até a versão 6.0
 
 
 @dataclass
@@ -883,8 +968,8 @@ class Linha:
 
 
 def eh_banco(linha: Linha) -> bool:
-    """Prestação bancária de qualquer instituição (fase 'Nome / SAC')."""
-    return linha.fase.endswith(" / SAC")
+    """Prestação bancária de qualquer instituição (fase 'Nome / SAC' ou 'Nome / Price')."""
+    return linha.fase.endswith((" / SAC", " / Price"))
 
 
 @dataclass(frozen=True)
@@ -901,6 +986,7 @@ class Cenario:
     correcao_transferida: Decimal = ZERO
     parcelas_finais_pagas: int = 0
     juros_quitacao_financiados: Decimal = ZERO
+    complemento_a_vista: Decimal = ZERO  # parte do saldo que a cota do banco não cobre
 
     @property
     def total(self) -> Decimal:
@@ -1072,7 +1158,7 @@ def ler_referencia() -> tuple[Mapping[str, Decimal], ...]:
         return tuple({k: decimal(v) for k, v in row.items()} for row in csv.DictReader(f))
 
 
-def seguro_inter(config: Inter, numero: int, saldo_corrigido: Decimal) -> Decimal:
+def seguro_inter(config: Banco, numero: int, saldo_corrigido: Decimal) -> Decimal:
     """Seguro mensal do banco (MIP + DFI). Vale para qualquer instituição: é o modelo
     de 'Meu contrato', não uma apólice específica de cada banco."""
     if config.seguro_modo == "fixo":
@@ -1093,12 +1179,30 @@ def seguro_inter(config: Inter, numero: int, saldo_corrigido: Decimal) -> Decima
     return dinheiro(config.dfi_estimado + saldo_corrigido * taxa_mip_inferida)
 
 
-def simular_sac(principal: Decimal, primeira: date, prazo: int,
-                config: Inter, indices: Indices,
-                principal_base: Decimal | None = None,
-                deslocamento_seguro: int = 0) -> tuple[Linha, ...]:
-    """SAC de qualquer banco: `config.indexador` define a correção mensal do saldo
-    (TR, IPCA ou Sem correção) e `config.instituicao` identifica as linhas."""
+def _bases_price(principal_base: Decimal, prazo: int, taxa: Decimal) -> list[Decimal]:
+    """Amortizações de uma Tabela Price sem correção; a última fecha o principal."""
+    if taxa == 0:
+        return dividir_centavos(principal_base, prazo)
+    saldo, bases = principal_base, []
+    prestacao = saldo * taxa / (1 - (1 + taxa) ** (-prazo))
+    for i in range(prazo):
+        amortizacao = saldo if i == prazo - 1 else min(saldo, dinheiro(prestacao - saldo * taxa))
+        bases.append(amortizacao)
+        saldo -= amortizacao
+    return bases
+
+
+def simular_financiamento(principal: Decimal, primeira: date, prazo: int,
+                          config: Banco, indices: Indices,
+                          principal_base: Decimal | None = None,
+                          deslocamento_seguro: int = 0) -> tuple[Linha, ...]:
+    """Financiamento de qualquer banco, mês a mês.
+
+    `config.indexador` corrige o saldo (TR, IPCA ou Sem correção). `config.sistema` define a
+    amortização: no SAC, saldo corrigido ÷ meses restantes; na Price, a prestação é recalculada
+    todo mês sobre o saldo corrigido e o prazo restante (parcelas iguais quando não há correção).
+    Os juros incidem sobre o saldo corrigido nos dois sistemas.
+    """
     config.validar()
     indices.validar()
     if type(deslocamento_seguro) is not int or deslocamento_seguro < 0:
@@ -1108,27 +1212,37 @@ def simular_sac(principal: Decimal, primeira: date, prazo: int,
         raise ValueError("Principal ou prazo bancário inválido.")
     saldo = principal
     linhas = []
-    bases = dividir_centavos(principal if principal_base is None else dinheiro(principal_base), prazo)
+    taxa_juros = config.taxa_mensal
+    base_total = principal if principal_base is None else dinheiro(principal_base)
+    bases = (_bases_price(base_total, prazo, taxa_juros) if config.sistema == "Price"
+             else dividir_centavos(base_total, prazo))
     for i in range(prazo):
         data = vencimento(primeira, i)
         inicial = saldo
         taxa, origem, referencia = indices.obter(data, config.indexador, banco=True)
         correcao = dinheiro(saldo * taxa)
         corrigido = saldo + correcao
-        # SAC indexado: o saldo corrigido é dividido pelo prazo restante.
+        juros = dinheiro(corrigido * taxa_juros)
         # O indexador (TR ou IPCA) integra a dívida; não é cobrado como taxa extra.
-        # Em "Sem correção" a taxa do índice é zero e o SAC fica com parcelas puras.
-        amortizacao = corrigido if i == prazo - 1 else dinheiro(corrigido / (prazo - i))
-        juros = dinheiro(corrigido * config.taxa_mensal)
+        if i == prazo - 1:
+            amortizacao = corrigido
+        elif config.sistema == "Price" and taxa_juros > 0:
+            prestacao = corrigido * taxa_juros / (1 - (1 + taxa_juros) ** (-(prazo - i)))
+            amortizacao = dinheiro(prestacao) - juros
+        else:
+            amortizacao = dinheiro(corrigido / (prazo - i))
         saldo = corrigido - amortizacao
         linhas.append(Linha(
             data, config.fase, inicial, bases[i], amortizacao - bases[i], correcao,
             juros, seguro_inter(config, i + 1 + deslocamento_seguro, corrigido), dinheiro(config.tarifa_mensal),
-            saldo, config.indexador, taxa, origem, referencia, i + 1, config.taxa_mensal,
+            saldo, config.indexador, taxa, origem, referencia, i + 1, taxa_juros,
         ))
     if saldo != 0:
         raise ArithmeticError(f"O cronograma de {config.instituicao} não quitou o saldo.")
     return tuple(linhas)
+
+
+simular_sac = simular_financiamento  # nome usado até a versão 6.0
 
 
 def comparar_legado(c: Contrato, banco: Inter, indices: Indices) -> dict[str, Cenario]:
@@ -1174,7 +1288,7 @@ def comparar_legado(c: Contrato, banco: Inter, indices: Indices) -> dict[str, Ce
         "inter_chaves_referencia": nas_chaves(prazo_restante, f"Inter nas chaves · {prazo_restante} meses restantes"),
         "inter_chaves": nas_chaves(banco.prazo_meses, f"Inter nas chaves · {banco.prazo_meses} meses escolhidos"),
         "inter_compra_100": desde_compra(PRAZO_CONSTRUTORA, "Inter desde a compra · 100 meses"),
-        "inter_compra": desde_compra(banco.prazo_meses, f"Inter desde a compra · {banco.prazo_meses} meses escolhidos"),
+        "banco_compra": desde_compra(banco.prazo_meses, f"Inter desde a compra · {banco.prazo_meses} meses escolhidos"),
     }
 
 
@@ -1275,21 +1389,45 @@ def parcelas_atualizadas_no_corte(c: Contrato, estado: EstadoDivida) -> list[dic
     return linhas
 
 
-def _transferir_estado(c: Contrato, banco: Inter, indices: Indices,
-                       estado: EstadoDivida, prazo: int, nome: str) -> Cenario:
+def limite_de_credito(banco: Banco, avaliacao) -> Decimal | None:
+    """Crédito máximo = cota do banco × valor de avaliação. None: sem limite aplicado."""
+    if avaliacao is None or not banco.cota_pct:
+        return None
+    return dinheiro(decimal(avaliacao) * banco.cota_pct / 100)
+
+
+def _transferir_estado(c: Contrato, banco: Banco, indices: Indices,
+                       estado: EstadoDivida, prazo: int, nome: str, avaliacao=None) -> Cenario:
+    """O banco quita a construtora no corte. Se a cota não cobrir saldo + despesas
+    financiadas, a diferença é paga à vista na data do repasse (complemento)."""
     if estado.saldo <= 0:
         raise ValueError("Não há saldo positivo a transferir nesta data.")
-    principal = dinheiro(estado.saldo + banco.despesas_financiadas)
+    necessario = dinheiro(estado.saldo + banco.despesas_financiadas)
+    limite = limite_de_credito(banco, avaliacao)
+    complemento = max(ZERO, necessario - limite) if limite is not None else ZERO
+    if complemento >= estado.saldo:
+        raise ValueError(f"{banco.instituicao}: a cota de financiamento não cobre o saldo a quitar.")
+    principal = necessario - complemento
+    fracao = complemento / estado.saldo
+    base_c = dinheiro(estado.base * fracao)
+    juros_c = dinheiro(estado.juros_decorridos * fracao)
+    correcao_c = complemento - base_c - juros_c
+    anteriores = estado.linhas
+    if complemento:
+        anteriores += (Linha(estado.data, "Complemento à vista no repasse", saldo_inicial=estado.saldo, base=base_c,
+                             correcao_paga=correcao_c, juros=juros_c, saldo_final=estado.saldo - complemento),)
     primeira = vencimento(c.primeira_pos, estado.parcelas_finais_pagas)
-    credito = simular_sac(principal, primeira, prazo, banco, indices,
-                          principal_base=estado.base + estado.juros_decorridos + banco.despesas_financiadas,
-                          deslocamento_seguro=estado.parcelas_finais_pagas)
+    credito = simular_financiamento(
+        principal, primeira, prazo, banco, indices,
+        principal_base=(estado.base - base_c) + (estado.juros_decorridos - juros_c) + banco.despesas_financiadas,
+        deslocamento_seguro=estado.parcelas_finais_pagas)
     futuras_despesas=tuple(d for d in c.despesas_programadas if d.data>estado.data)
-    return Cenario(nome, _incluir_despesas(estado.linhas + credito,futuras_despesas), principal, prazo,
+    return Cenario(nome, _incluir_despesas(anteriores + credito,futuras_despesas), principal, prazo,
                     banco.despesas_financiadas, data_transferencia=estado.data,
-                    base_transferida=estado.base, correcao_transferida=estado.correcao,
+                    base_transferida=estado.base - base_c, correcao_transferida=estado.correcao - correcao_c,
                     parcelas_finais_pagas=estado.parcelas_finais_pagas,
-                    juros_quitacao_financiados=estado.juros_decorridos)
+                    juros_quitacao_financiados=estado.juros_decorridos - juros_c,
+                    complemento_a_vista=complemento)
 
 
 def simular_transferencia(c: Contrato, banco: Inter, indices: Indices,
@@ -1298,36 +1436,40 @@ def simular_transferencia(c: Contrato, banco: Inter, indices: Indices,
     estado = estado_da_divida(c, indices, apos_parcela)
     prazo = banco.prazo_meses if prazo is None else prazo
     return _transferir_estado(c, banco, indices, estado, prazo,
-                              f"Inter após {apos_parcela} mensais · {prazo} meses")
+                              f"{banco.instituicao} após {apos_parcela} mensais · {prazo} meses")
 
 
-def comparar(c: Contrato, banco: Inter, indices: Indices) -> dict[str, Cenario]:
-    """Comparação geral pelo momento escolhido, sem decisões específicas de chaves."""
+def comparar(c: Contrato, banco: Banco, indices: Indices, avaliacao=None) -> dict[str, Cenario]:
+    """Construtora × o banco informado, no momento de repasse escolhido.
+
+    `avaliacao` (opcional) ativa a cota do banco: o que exceder cota × avaliação é pago à vista.
+    """
     validar_comparador(c); banco.validar(); indices.validar()
     if not 0 <= banco.apos_parcela < c.meses_pos:
         raise ValueError("Escolha uma transferência anterior à quitação do contrato.")
     if banco.entrada_compra >= c.valor_imovel:
         raise ValueError("A entrada do exercício desde a compra deve ser menor que o imóvel.")
+    nome = banco.instituicao
     estado = estado_da_divida(c, indices, banco.apos_parcela)
     referencia = c.meses_pos - banco.apos_parcela
     construtora = simular_construtora(c, indices)
     principal_compra = dinheiro(c.valor_imovel - banco.entrada_compra + banco.despesas_financiadas)
     primeira_compra = vencimento(c.primeira_parcela,
         -distancia_meses(somar_meses(c.assinatura, 1), c.primeira_parcela))
-    entrada = Linha(mes(c.assinatura), "Entrada à vista / Inter", c.valor_imovel,
+    entrada = Linha(mes(c.assinatura), f"Entrada à vista / {nome}", c.valor_imovel,
                     base=banco.entrada_compra, saldo_final=principal_compra)
     def compra(prazo):
-        return Cenario(f"Inter desde a compra · {prazo} meses",
-            _incluir_despesas((entrada,) + simular_sac(principal_compra, primeira_compra, prazo, banco, indices),c.despesas_programadas),
+        return Cenario(f"{nome} desde a compra · {prazo} meses",
+            _incluir_despesas((entrada,) + simular_financiamento(principal_compra, primeira_compra, prazo, banco, indices),c.despesas_programadas),
             principal_compra, prazo, banco.despesas_financiadas)
     return {
         "construtora": construtora,
-        "inter_referencia": _transferir_estado(c,banco,indices,estado,referencia,
-            f"Inter no mesmo prazo final · {referencia} meses"),
-        "inter_escolhido": _transferir_estado(c,banco,indices,estado,banco.prazo_meses,
-            f"Inter no prazo escolhido · {banco.prazo_meses} meses"),
-        "inter_compra_referencia": compra(c.meses_pos),
-        "inter_compra": compra(banco.prazo_meses),
+        "banco_referencia": _transferir_estado(c,banco,indices,estado,referencia,
+            f"{nome} no mesmo prazo final · {referencia} meses", avaliacao),
+        "banco_escolhido": _transferir_estado(c,banco,indices,estado,banco.prazo_meses,
+            f"{nome} no prazo escolhido · {banco.prazo_meses} meses", avaliacao),
+        "banco_compra_referencia": compra(c.meses_pos),
+        "banco_compra": compra(banco.prazo_meses),
     }
 
 
@@ -1340,8 +1482,8 @@ def _maior_mes_final(c: Contrato, linhas: tuple[Linha, ...],
     return max(mensal.values(), default=ZERO)
 
 
-def estudar_momentos(c: Contrato, banco: Inter, indices: Indices,
-                     restricoes: RestricoesEstudo | None = None) -> list[dict]:
+def estudar_momentos(c: Contrato, banco: Banco, indices: Indices,
+                     restricoes: RestricoesEstudo | None = None, avaliacao=None) -> list[dict]:
     """Testa todos os cortes, dois critérios de prazo e manter a construtora.
 
     A menor soma é condicional à hipótese de quitação e às projeções. A opção
@@ -1358,8 +1500,11 @@ def estudar_momentos(c: Contrato, banco: Inter, indices: Indices,
         maior_pre = _maior_mes_final(c, estado.linhas, inicio_caixa)
         for criterio, prazo in (("Mesmo término do contrato", c.meses_pos-k),
                                  ("Prazo bancário fixo", banco.prazo_meses)):
-            cs = _transferir_estado(c,banco,indices,estado,prazo,
-                                    f"Transferir após {k} mensais")
+            try:
+                cs = _transferir_estado(c,banco,indices,estado,prazo,
+                                        f"Transferir após {k} mensais", avaliacao)
+            except ValueError:
+                continue  # a cota do banco não cobre o saldo neste corte
             banco_linhas = [l for l in cs.linhas if eh_banco(l)]
             motivos = []
             if restricoes.limite_mensal_construtora and maior_pre > restricoes.limite_mensal_construtora:
@@ -1369,15 +1514,16 @@ def estudar_momentos(c: Contrato, banco: Inter, indices: Indices,
             resultados.append({
                 "criterio": criterio, "acao": "Transferir", "apos_parcela": k,
                 "data_corte": estado.data.isoformat(),
-                "primeira_inter": banco_linhas[0].data.isoformat(),
-                "prazo_inter": prazo, "base_remanescente": estado.base,
+                "primeira_banco": banco_linhas[0].data.isoformat(),
+                "prazo_banco": prazo, "base_remanescente": estado.base,
                 "correcao_acumulada": estado.correcao, "saldo_quitacao_estimado": estado.saldo,
                 "hipotese_quitacao": c.hipotese_quitacao,
                 "regime_juros":c.regime_juros,
                 "custos_paralelos_futuros":sum((d.valor for d in c.despesas_programadas if d.data>estado.data),ZERO),
                 "juros_decorridos_quitacao": estado.juros_decorridos,
                 "despesas_financiadas": banco.despesas_financiadas,
-                "principal_inter": cs.saldo_financiado, "pago_construtora": estado.pago,
+                "complemento_a_vista": cs.complemento_a_vista,
+                "principal_banco": cs.saldo_financiado, "pago_construtora": estado.pago,
                 "total_banco": sum((l.pagamento for l in banco_linhas),ZERO),
                 "total": cs.total, "economia_construtora": base.total-cs.total,
                 "primeira_prestacao": banco_linhas[0].pagamento,
@@ -1390,12 +1536,12 @@ def estudar_momentos(c: Contrato, banco: Inter, indices: Indices,
         elegivel = not restricoes.limite_mensal_construtora or maior_base <= restricoes.limite_mensal_construtora
         resultados.append({
             "criterio":criterio,"acao":"Manter construtora","apos_parcela":c.meses_pos,
-            "data_corte":"", "primeira_inter":"", "prazo_inter":0,
+            "data_corte":"", "primeira_banco":"", "prazo_banco":0,
             "base_remanescente":ZERO,"correcao_acumulada":ZERO,
             "hipotese_quitacao":c.hipotese_quitacao,"regime_juros":c.regime_juros,
             "custos_paralelos_futuros":ZERO,"juros_decorridos_quitacao":ZERO,
-            "saldo_quitacao_estimado":ZERO,"despesas_financiadas":ZERO,
-            "principal_inter":ZERO,"pago_construtora":base.total,"total_banco":ZERO,
+            "saldo_quitacao_estimado":ZERO,"despesas_financiadas":ZERO,"complemento_a_vista":ZERO,
+            "principal_banco":ZERO,"pago_construtora":base.total,"total_banco":ZERO,
             "total":base.total,"economia_construtora":ZERO,"primeira_prestacao":ZERO,
             "maior_mes_antes_transferir":maior_base,"termino":base.linhas[-1].data.isoformat(),
             "elegivel":bool(elegivel),
@@ -1506,10 +1652,10 @@ def carregar_configuracao(conteudo: bytes) -> tuple[Contrato, Inter, Indices]:
     try:
         dados = json.loads(conteudo)
         versao = dados.get("versao")
-        if versao not in ("1.0", "2.0", "2.1", "3.0", "3.1", "4.0", "5.0", "6.0"):
+        if versao not in ("1.0", "2.0", "2.1", "3.0", "3.1", "4.0", "5.0", "6.0", "7.0"):
             raise ValueError("Versão do arquivo de parâmetros não suportada.")
         dc = dict(dados["contrato"])
-        if versao in ("4.0","5.0","6.0") and dc.get("regime_juros","simples")!="simples":
+        if versao in ("4.0","5.0","6.0","7.0") and dc.get("regime_juros","simples")!="simples":
             raise ValueError("O arquivo deve usar juros simples na construtora.")
         # Versões anteriores são adaptadas à regra simples pedida pelo usuário.
         dc["regime_juros"]="simples"
@@ -1546,7 +1692,9 @@ def carregar_configuracao(conteudo: bytes) -> tuple[Contrato, Inter, Indices]:
         elif dc.get("data_chaves") is not None:
             dc["data_chaves"] = date.fromisoformat(dc["data_chaves"])
         c = Contrato(**dc)
-        db = dict(dados["inter"])
+        db = dict(dados["banco"] if "banco" in dados else dados["inter"])
+        if "cota_pct" in db:
+            db["cota_pct"] = decimal(db["cota_pct"])
         db.setdefault("prazo_meses", prazo_antigo if versao == "1.0" else 240)
         # A migração preserva a escolha de pagar chaves da versão anterior.
         # Novas simulações iniciam com financiar_chaves=True.
@@ -1570,9 +1718,7 @@ def carregar_configuracao(conteudo: bytes) -> tuple[Contrato, Inter, Indices]:
         b.validar()
         indices.validar()
         if b.entrada_compra >= c.valor_imovel:
-            raise ValueError("Entrada do Inter maior ou igual ao preço do imóvel.")
-        if b.instituicao != "Inter" or b.indexador != "IPCA":
-            raise ValueError("O banco principal do arquivo deve ser o Inter, corrigido pelo IPCA.")
+            raise ValueError("Entrada do exercício desde a compra maior ou igual ao preço do imóvel.")
         return c, b, indices
     except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as exc:
         raise ValueError("Arquivo de parâmetros inválido. Use parametros.json exportado pelo aplicativo.") from exc
@@ -1630,21 +1776,23 @@ def serializar(valor):
     raise TypeError(type(valor).__name__)
 
 
-def parametros_json(c, b, ix, origem, restricoes=None, bancos=None):
+def parametros_json(c, b, ix, origem, restricoes=None, bancos=None, banco_analise=None, perfil=None):
     validar_comparador(c)
     contrato = asdict(c)
     contrato.pop("regime_juros", None)  # regra única: simples
     banco = asdict(b)
     banco.pop("financiar_chaves", None)
     dados = {
-        "versao": "6.0",
+        "versao": "7.0",
         "contrato": contrato,
-        "inter": banco,
+        "banco": banco,
         "indices": asdict(ix),
         "origem_indices": origem,
         "restricoes_estudo": asdict(restricoes or RestricoesEstudo()),
-        "regra_modelo": "Construtora em 100 parcelas pós-chaves, juros simples; prazo bancário independente.",
+        "regra_modelo": "Construtora em 100 parcelas pós-chaves, juros simples; bancos em SAC ou Price, com TR, IPCA ou sem correção.",
         "bancos": list(bancos or []),
+        "banco_analise": banco_analise or b.instituicao,
+        "perfil": asdict(perfil) if perfil is not None else {},
         "taxas_bancos_pesquisa": TAXAS_BANCOS_PESQUISA,
     }
     return json.dumps(dados, ensure_ascii=False, indent=2, default=serializar).encode("utf-8")
@@ -1749,20 +1897,68 @@ def composicao_mensal(cenario, depois_de=None):
 
 
 def plano_mensal(cenarios, depois_de=None):
-    chaves = ["construtora", "inter_referencia", "inter_escolhido"]
+    chaves = ["construtora", "banco_referencia", "banco_escolhido"]
     mapas = {k: {r["Mês"]: r["Pagamento"] for r in valores_mensais(cenarios[k], depois_de)} for k in chaves}
     meses = sorted(set().union(*(m.keys() for m in mapas.values())))
     hoje = mes(datetime.now(ZoneInfo("America/Sao_Paulo")).date())
     return [{"Mês": d, "Construtora (R$)": mapas["construtora"].get(d, ZERO),
-        "Inter mesmo término (R$)": mapas["inter_referencia"].get(d, ZERO),
-        "Inter prazo escolhido (R$)": mapas["inter_escolhido"].get(d, ZERO),
+        "Banco mesmo término (R$)": mapas["banco_referencia"].get(d, ZERO),
+        "Banco prazo escolhido (R$)": mapas["banco_escolhido"].get(d, ZERO),
         "Período": "Histórico simulado" if d <= hoje else "Projeção"} for d in meses]
 
 
 # COMPARAÇÃO MULTIBANCOS
 @dataclass(frozen=True)
+class Perfil:
+    """Comprador e imóvel, para as verificações de cota, renda, idade e valor presente.
+
+    Zero significa "não informado": sem avaliação, usa-se o preço de compra; sem renda
+    ou idade, a verificação correspondente é pulada.
+    """
+    avaliacao: Decimal = ZERO
+    renda: Decimal = ZERO
+    idade: int = 0
+    aplicar_cota: bool = True
+    desconto_anual_pct: Decimal = ZERO
+
+    def validar(self):
+        if decimal(self.avaliacao) < 0 or decimal(self.renda) < 0:
+            raise ValueError("Avaliação e renda não podem ser negativas.")
+        if type(self.idade) is not int or not 0 <= self.idade <= 100:
+            raise ValueError("Informe a idade em anos completos, de 0 a 100 (zero para não verificar).")
+        if not ZERO <= decimal(self.desconto_anual_pct) <= 100:
+            raise ValueError("A taxa de desconto deve estar entre 0% e 100% ao ano.")
+
+    def avaliacao_usada(self, c: Contrato) -> Decimal | None:
+        """Base da cota: avaliação informada ou, sem ela, o preço de compra. None: cota desligada."""
+        if not self.aplicar_cota:
+            return None
+        return dinheiro(self.avaliacao) if self.avaliacao > 0 else c.valor_imovel
+
+    @property
+    def desconto_mensal(self) -> Decimal:
+        return nominal_de_efetiva(self.desconto_anual_pct) / 1200
+
+
+def valor_presente(cenario: Cenario, corte: date, taxa_mensal: Decimal) -> Decimal:
+    """Soma dos pagamentos com os posteriores ao corte trazidos à data do corte.
+
+    Até o corte todos os caminhos pagam o mesmo, então entram pelo valor nominal. Cada
+    pagamento posterior é dividido por (1 + taxa) ** meses desde o corte. Serve para comparar
+    prazos diferentes: R$ 1 pago daqui a 20 anos pesa menos que R$ 1 pago no ano que vem.
+    """
+    total = ZERO
+    for l in cenario.linhas:
+        if l.data <= corte or taxa_mensal == 0:
+            total += l.pagamento
+        else:
+            total += l.pagamento / (1 + taxa_mensal) ** distancia_meses(corte, l.data)
+    return dinheiro(total)
+
+
+@dataclass(frozen=True)
 class OfertaBanco:
-    """Uma linha da tabela de bancos: taxa como divulgada e condições do crédito."""
+    """Uma linha da tabela de bancos: a taxa como divulgada e a forma de operar."""
     nome: str
     indexador: str = "TR"
     taxa_pct: Decimal = ZERO
@@ -1774,10 +1970,20 @@ class OfertaBanco:
     referencia: str = "Informada por você"
     observacao: str = ""
     fontes: tuple[tuple[str, str], ...] = ()
+    sistema: str = "SAC"
+    cota_pct: Decimal = Decimal("80")
+    prazo_max: int = 420
+    sistemas: str = ""          # o que o banco oferece, em texto
+    opera: str = ""             # como o banco opera
+    fontes_opera: tuple[tuple[str, str], ...] = ()
+    confirmado: bool = True     # forma de operar confirmada em página do banco ou norma
+    renda_min: Decimal = ZERO   # exigências da linha (zero = não há)
+    renda_max: Decimal = ZERO
+    imovel_max: Decimal = ZERO
 
     @property
     def nominal_pct(self) -> Decimal:
-        """Taxa nominal anual usada no cálculo mensal do SAC."""
+        """Taxa nominal anual usada no cálculo mensal."""
         return nominal_de_efetiva(self.taxa_pct) if self.tipo_taxa == "efetiva" else decimal(self.taxa_pct)
 
     @property
@@ -1788,48 +1994,52 @@ class OfertaBanco:
     def taxa_descrita(self) -> str:
         return f"{pct_br(self.taxa_pct)} {self.tipo_taxa}"
 
+    @property
+    def resumo(self) -> str:
+        return f"{self.indexador} + {self.taxa_descrita} · {self.sistema} · {self.prazo_meses} meses · cota de {self.cota_pct:.0f}%"
+
     def validar(self):
-        if not str(self.nome).strip():
-            raise ValueError("Informe o nome do banco ou da linha.")
+        if not str(self.nome).strip() or "/" in str(self.nome):
+            raise ValueError("Informe o nome do banco ou da linha, sem barras.")
         if self.indexador not in INDEXADORES:
             raise ValueError(f"{self.nome}: indexador desconhecido.")
+        if self.sistema not in SISTEMAS:
+            raise ValueError(f"{self.nome}: o sistema deve ser SAC ou Price.")
         if self.tipo_taxa not in ("efetiva", "nominal"):
             raise ValueError(f"{self.nome}: informe se a taxa é efetiva ou nominal.")
         if not ZERO <= decimal(self.taxa_pct) <= 100:
             raise ValueError(f"{self.nome}: a taxa anual deve estar entre 0% e 100%.")
+        if not ZERO <= decimal(self.cota_pct) <= 100:
+            raise ValueError(f"{self.nome}: a cota deve estar entre 0% e 100% (zero para não limitar).")
         if type(self.prazo_meses) is not int or not 1 <= self.prazo_meses <= 420:
             raise ValueError(f"{self.nome}: o prazo deve ser de 1 a 420 meses.")
         for valor in (self.tarifa_mensal, self.despesas_financiadas):
             if decimal(valor) < 0 or dinheiro(valor) != valor:
                 raise ValueError(f"{self.nome}: use valores não negativos com até dois decimais.")
 
-    def banco(self, modelo: Inter) -> Inter:
-        """Configuração do motor SAC; seguros seguem o modelo de 'Meu contrato'."""
-        return replace(modelo, instituicao=self.nome, indexador=self.indexador,
-                       nominal_anual_pct=self.nominal_pct, tarifa_mensal=self.tarifa_mensal,
-                       despesas_financiadas=self.despesas_financiadas, prazo_meses=self.prazo_meses)
+    def banco(self, modelo: Banco) -> Banco:
+        """Configuração do motor. Do `modelo` vêm o corte e o modelo de seguro, iguais para todos."""
+        return replace(modelo, instituicao=self.nome, indexador=self.indexador, sistema=self.sistema,
+                       cota_pct=decimal(self.cota_pct), nominal_anual_pct=self.nominal_pct,
+                       tarifa_mensal=self.tarifa_mensal, despesas_financiadas=self.despesas_financiadas,
+                       prazo_meses=self.prazo_meses)
 
 
-def ofertas_pesquisadas(modelo: Inter) -> tuple[OfertaBanco, ...]:
-    """Taxas pesquisadas em TAXAS_BANCOS_PESQUISA; o Inter repete 'Meu contrato'.
+def ofertas_pesquisadas(prazo: int = 240, despesas=Decimal("5000.00")) -> tuple[OfertaBanco, ...]:
+    """Bancos pesquisados em TAXAS_BANCOS_PESQUISA, com taxa e forma de operar.
 
-    Tarifa mensal e despesas financiadas não foram pesquisadas banco a banco: partem das
-    mesmas hipóteses do Inter para que a diferença venha da taxa e do indexador.
+    Tarifa de R$ 25,00 é a tarifa de administração da norma do SFH. As despesas financiadas
+    não foram pesquisadas banco a banco: partem do mesmo valor para todos.
     """
-    efetiva = efetiva_de_nominal(modelo.nominal_anual_pct)
-    inter = OfertaBanco(
-        modelo.instituicao, modelo.indexador, decimal(modelo.nominal_anual_pct), "nominal", modelo.prazo_meses,
-        dinheiro(modelo.tarifa_mensal), dinheiro(modelo.despesas_financiadas), True,
-        "Condições de Meu contrato",
-        f"Taxa NOMINAL de {pct_br(modelo.nominal_anual_pct)} a.a. informada em Meu contrato, equivalente a "
-        f"{pct_br(efetiva)} a.a. efetiva. A cotação de referência (10,02% nominal = 10,49% efetiva) coincide com a "
-        "taxa mínima que a ajuda do Inter exibia em 22/12/2026 (IPCA + 10,49% a.a.); outra página do banco ainda "
-        "anunciava 9,99%.", FONTE_INTER)
-    outras = tuple(OfertaBanco(
-        t["nome"], t["indexador"], Decimal(t["taxa"]), t["tipo"], modelo.prazo_meses, Decimal("25.00"),
-        dinheiro(modelo.despesas_financiadas), t.get("ativo", True), t["referencia"], t["observacao"], t["fontes"])
-        for t in TAXAS_BANCOS)
-    return (inter,) + outras
+    return tuple(OfertaBanco(
+        nome=t["nome"], indexador=t["indexador"], taxa_pct=Decimal(t["taxa"]), tipo_taxa=t["tipo"],
+        prazo_meses=min(prazo, t.get("prazo_max", 420)), tarifa_mensal=Decimal("25.00"),
+        despesas_financiadas=dinheiro(despesas), ativo=t.get("ativo", True), referencia=t["referencia"],
+        observacao=t["observacao"], fontes=t["fontes"], sistema=t.get("sistema", "SAC"),
+        cota_pct=Decimal(t.get("cota", "80")), prazo_max=t.get("prazo_max", 420), sistemas=t.get("sistemas", ""),
+        opera=t.get("opera", ""), fontes_opera=t.get("fontes_opera", ()), confirmado=t.get("confirmado", True),
+        renda_min=Decimal(t.get("renda_min", "0")), renda_max=Decimal(t.get("renda_max", "0")),
+        imovel_max=Decimal(t.get("imovel_max", "0"))) for t in TAXAS_BANCOS)
 
 
 def _unico(nome: str, usados: set[str]) -> str:
@@ -1841,33 +2051,72 @@ def _unico(nome: str, usados: set[str]) -> str:
     return atual
 
 
-def comparar_bancos(c: Contrato, modelo: Inter, indices: Indices, ofertas,
-                    mesmo_termino: bool = False) -> list[dict]:
-    """Todos os bancos recebem o MESMO saldo de quitação no corte de `modelo.apos_parcela`.
+def alertas_da_oferta(c: Contrato, oferta: OfertaBanco, prazo: int, primeira_prestacao: Decimal,
+                      complemento: Decimal, perfil: Perfil | None) -> list[str]:
+    """Pontos que podem impedir ou mudar a contratação neste banco. Não substitui a análise de crédito."""
+    alertas = []
+    if complemento > 0:
+        alertas.append(f"Cota de {oferta.cota_pct:.0f}%: faltam {reais(complemento)} para pagar à vista no repasse")
+    if prazo > oferta.prazo_max:
+        alertas.append(f"Prazo de {prazo} meses acima do máximo do banco ({oferta.prazo_max})")
+    if oferta.imovel_max and c.valor_imovel > oferta.imovel_max:
+        alertas.append(f"Imóvel acima do teto da linha ({reais(oferta.imovel_max)})")
+    if perfil is None:
+        return alertas
+    if perfil.idade and perfil.idade * 12 + prazo > LIMITE_IDADE_MESES:
+        maximo = max(0, LIMITE_IDADE_MESES - perfil.idade * 12)
+        alertas.append(f"Idade + prazo passa de 80 anos e 6 meses; prazo máximo de {maximo} meses")
+    if perfil.renda > 0:
+        if primeira_prestacao > perfil.renda * COMPROMETIMENTO_RENDA:
+            alertas.append(f"1ª prestação é {pct_br(primeira_prestacao / perfil.renda * 100, 1)} da renda (limite usual de 30%)")
+        if oferta.renda_max and perfil.renda > oferta.renda_max:
+            alertas.append(f"Renda acima do teto da linha ({reais(oferta.renda_max)})")
+        if oferta.renda_min and perfil.renda < oferta.renda_min:
+            alertas.append(f"Renda abaixo do piso da linha ({reais(oferta.renda_min)}); veja as faixas de menor renda")
+    elif oferta.renda_max:
+        alertas.append(f"Linha com teto de renda familiar de {reais(oferta.renda_max)}; informe a renda para conferir")
+    return alertas
 
-    Cada banco soma ao saldo as próprias despesas financiadas. O resultado vem ordenado
-    pela soma total da compra (pagamentos anteriores + prestações do banco + custos paralelos).
+
+def comparar_bancos(c: Contrato, modelo: Banco, indices: Indices, ofertas,
+                    mesmo_termino: bool = False, perfil: Perfil | None = None,
+                    ordenar: str = "total", falhas: list | None = None) -> list[dict]:
+    """Construtora × todos os bancos marcados, com o MESMO saldo de quitação no corte.
+
+    Cada banco soma as próprias despesas financiadas, usa seu sistema (SAC ou Price), seu
+    indexador e, se `perfil` pedir, sua cota máxima sobre a avaliação. `ordenar` é "total"
+    (soma nominal) ou "vp" (valor presente). Bancos que não puderem ser simulados vão para `falhas`.
     """
     validar_comparador(c); modelo.validar(); indices.validar()
+    if perfil is not None:
+        perfil.validar()
     estado = estado_da_divida(c, indices, modelo.apos_parcela)
     construtora = simular_construtora(c, indices)
+    avaliacao = perfil.avaliacao_usada(c) if perfil is not None else None
+    desconto = perfil.desconto_mensal if perfil is not None else ZERO
+    vp_construtora = valor_presente(construtora, estado.data, desconto)
 
     def linha(nome, cs, oferta=None, ordem=-1):
         futuro = valores_mensais(cs, estado.data)
-        # Banco: prestações do SAC. Construtora: mensais finais ainda não pagas no corte.
+        # Banco: prestações do financiamento. Construtora: mensais finais ainda não pagas no corte.
         banco = [l for l in cs.linhas if (eh_banco(l) if oferta else l.fase == "Mensal final" and l.data > estado.data)]
+        primeira = banco[0].pagamento if banco else (futuro[0]["Pagamento"] if futuro else ZERO)
+        prazo = cs.parcelas_banco if oferta else c.meses_pos - modelo.apos_parcela
+        vp = valor_presente(cs, estado.data, desconto)
         return {
             "opcao": nome, "tipo": "Banco" if oferta else "Construtora", "ordem": ordem,
             "indexador": oferta.indexador if oferta else "INCC / IPCA",
+            "sistema": oferta.sistema if oferta else "Juros simples",
             "taxa_informada": oferta.taxa_descrita if oferta else
                 f"{pct_br(c.juros_simples_pos_mensal * 100)} a.m. simples",
             "nominal_pct": oferta.nominal_pct if oferta else ZERO,
             "efetiva_pct": oferta.efetiva_pct if oferta else ZERO,
-            "prazo": cs.parcelas_banco if oferta else c.meses_pos - modelo.apos_parcela,
-            "credito": cs.saldo_financiado if oferta else ZERO,
+            "prazo": prazo, "credito": cs.saldo_financiado if oferta else ZERO,
+            "complemento": cs.complemento_a_vista,
             "credito_sobre_preco": (cs.saldo_financiado / c.valor_imovel) if oferta else ZERO,
             "total": cs.total, "economia": construtora.total - cs.total,
-            "primeira_prestacao": banco[0].pagamento if banco else (futuro[0]["Pagamento"] if futuro else ZERO),
+            "valor_presente": vp, "economia_vp": vp_construtora - vp,
+            "primeira_prestacao": primeira,
             "maior_mes_pos": max((x["Pagamento"] for x in futuro), default=ZERO),
             "ultima_prestacao": banco[-1].pagamento if banco else (futuro[-1]["Pagamento"] if futuro else ZERO),
             "total_pos": sum((x["Pagamento"] for x in futuro), ZERO),
@@ -1876,6 +2125,7 @@ def comparar_bancos(c: Contrato, modelo: Inter, indices: Indices, ofertas,
             "seguros_tarifas_pos": sum((x["Seguros"] + x["Custos"] for x in futuro), ZERO),
             "termino": cs.linhas[-1].data,
             "referencia": oferta.referencia if oferta else "Contrato informado",
+            "alertas": alertas_da_oferta(c, oferta, prazo, primeira, cs.complemento_a_vista, perfil) if oferta else [],
             "cenario": cs, "oferta": oferta,
         }
 
@@ -1884,13 +2134,20 @@ def comparar_bancos(c: Contrato, modelo: Inter, indices: Indices, ofertas,
     for ordem, oferta in enumerate(ofertas):
         if not oferta.ativo:
             continue
-        oferta.validar()
         nome = _unico(str(oferta.nome).strip(), usados)
         oferta = replace(oferta, nome=nome)
-        prazo = c.meses_pos - modelo.apos_parcela if mesmo_termino else oferta.prazo_meses
-        cs = _transferir_estado(c, oferta.banco(modelo), indices, estado, prazo, nome)
+        try:
+            oferta.validar()
+            prazo = c.meses_pos - modelo.apos_parcela if mesmo_termino else oferta.prazo_meses
+            cs = _transferir_estado(c, oferta.banco(modelo), indices, estado, prazo, nome, avaliacao)
+        except ValueError as exc:
+            if falhas is None:
+                raise
+            falhas.append(str(exc))
+            continue
         resultado.append(linha(nome, cs, oferta, ordem))
-    resultado.sort(key=lambda r: (r["total"], r["tipo"] != "Construtora", r["opcao"]))
+    chave = "valor_presente" if ordenar == "vp" else "total"
+    resultado.sort(key=lambda r: (r[chave], r["tipo"] != "Construtora", r["opcao"]))
     for posicao, r in enumerate(resultado, 1):
         r["posicao"] = posicao
     return resultado
@@ -1898,17 +2155,20 @@ def comparar_bancos(c: Contrato, modelo: Inter, indices: Indices, ofertas,
 
 def ranking_exportavel(ranking: list[dict]) -> list[dict]:
     return [{
-        "Posição": r["posicao"], "Opção": r["opcao"], "Indexador": r["indexador"],
+        "Posição": r["posicao"], "Opção": r["opcao"], "Indexador": r["indexador"], "Sistema": r["sistema"],
         "Taxa informada": r["taxa_informada"],
-        "Taxa nominal usada no SAC (% a.a.)": r["nominal_pct"],
+        "Taxa nominal usada no cálculo (% a.a.)": r["nominal_pct"],
         "Taxa efetiva equivalente (% a.a.)": r["efetiva_pct"],
         "Prazo após o repasse (meses)": r["prazo"], "Crédito no banco (R$)": r["credito"],
+        "À vista no repasse (R$)": r["complemento"],
         "Soma total da compra (R$)": r["total"], "Economia frente à construtora (R$)": r["economia"],
+        "Valor presente no corte (R$)": r["valor_presente"], "Economia em valor presente (R$)": r["economia_vp"],
         "Primeira prestação (R$)": r["primeira_prestacao"], "Maior mês após o repasse (R$)": r["maior_mes_pos"],
         "Última prestação (R$)": r["ultima_prestacao"], "Pago após o repasse (R$)": r["total_pos"],
         "Juros após o repasse (R$)": r["juros_pos"], "Correção paga após o repasse (R$)": r["correcao_pos"],
         "Seguros, tarifas e despesas após o repasse (R$)": r["seguros_tarifas_pos"],
         "Último desembolso": r["termino"].isoformat(), "Origem da taxa": r["referencia"],
+        "Pontos de atenção": "; ".join(r["alertas"]),
     } for r in ranking]
 
 
@@ -1919,7 +2179,7 @@ def parcelas_multibancos(ranking: list[dict], corte: date) -> list[dict]:
     return [{"Mês": d, **{nome: mapa.get(d, ZERO) for nome, mapa in mapas.items()}} for d in meses]
 
 
-def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", mesmo_termino=False):
+def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", mesmo_termino=False, perfil=None):
     """Ranking, parcelas mês a mês, taxas com fontes e o cronograma de cada banco."""
     buffer = io.BytesIO()
     wb = xlsxwriter.Workbook(buffer, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
@@ -1968,11 +2228,12 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
 
     criterio = "mesmo término da construtora" if mesmo_termino else "prazo de cada banco"
     contexto = (f"Repasse após {b.apos_parcela} mensais finais (corte em {corte:%d/%m/%Y}); {criterio}. "
-                f"Projeções mensais: INCC {ix.incc_mensal * 100:.4f}% · IPCA {ix.ipca_mensal * 100:.4f}% · TR {ix.tr_mensal * 100:.4f}%. {origem}.")
+                f"Projeções mensais: INCC {ix.incc_mensal * 100:.4f}% · IPCA {ix.ipca_mensal * 100:.4f}% · TR {ix.tr_mensal * 100:.4f}%. {origem}."
+                + (f" Valor presente a {pct_br(perfil.desconto_anual_pct)} a.a.; cota {'aplicada sobre ' + reais(perfil.avaliacao_usada(c)) if perfil.aplicar_cota else 'não aplicada'}." if perfil else ""))
     registros = ranking_exportavel(ranking)
     colunas = list(registros[0])
     ws = folha("Ranking", "Ranking multibancos pela soma total da compra", colunas,
-               [10, 28, 13, 20, 16, 16, 13, 18, 20, 20, 17, 18, 17, 19, 18, 19, 21, 15, 46], contexto)
+               [10, 28, 13, 13, 20, 16, 16, 13, 18, 17, 20, 20, 20, 20, 17, 18, 17, 19, 18, 19, 21, 15, 46, 70], contexto)
     for i, registro in enumerate(registros, 6):
         for j, coluna in enumerate(colunas, 1):
             valor = registro[coluna]
@@ -2002,9 +2263,10 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
                          float(sum((l[nomes[j - 2]] for l in parcelas), ZERO)))
 
     ws = folha("Taxas e fontes", "Taxas usadas, tipo de taxa e fontes",
-               ["Banco / linha", "Indexador", "Taxa informada (% a.a.)", "Tipo", "Nominal usada no SAC (% a.a.)",
-                "Efetiva equivalente (% a.a.)", "Origem / data de referência", "Observações", "Fontes"],
-               [28, 13, 15, 11, 17, 17, 44, 90, 70],
+               ["Banco / linha", "Indexador", "Taxa informada (% a.a.)", "Tipo", "Nominal usada no cálculo (% a.a.)",
+                "Efetiva equivalente (% a.a.)", "Origem / data de referência", "Observações", "Fontes",
+                "Sistema simulado", "Sistemas que o banco oferece", "Cota usada (% da avaliação)", "Prazo máximo (meses)", "Como o banco opera"],
+               [28, 13, 15, 11, 17, 17, 44, 90, 70, 12, 26, 14, 12, 110],
                f"Pesquisa de taxas em {TAXAS_BANCOS_PESQUISA}. São taxas mínimas; a proposta individual pode ser maior.")
     row = 6
     for r in sorted((x for x in ranking if x["oferta"]), key=lambda x: x["ordem"]):
@@ -2013,15 +2275,20 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
                    o.referencia, o.observacao]
         for j, v in enumerate(valores, 1):
             celula(ws, row, j, v, pct if j in (3, 5, 6) else quebra if j in (7, 8) else None)
-        if o.fontes:
-            ws.write_url(row, 9, o.fontes[0][1], link, o.fontes[0][0])
-            for extra, (rotulo, url) in enumerate(o.fontes[1:], 1):
-                ws.write_url(row + extra, 9, url, link, rotulo)
-        row += max(1, len(o.fontes))
+        todas = tuple(o.fontes) + tuple(o.fontes_opera)
+        for extra, (rotulo, url) in enumerate(todas):
+            ws.write_url(row + extra, 9, url, link, rotulo)
+        celula(ws, row, 10, o.sistema)
+        celula(ws, row, 11, o.sistemas or "Informado por você")
+        celula(ws, row, 12, o.cota_pct, numero)
+        celula(ws, row, 13, o.prazo_max, numero)
+        celula(ws, row, 14, (o.opera + ("" if o.confirmado else " [não confirmado em página do banco]")) or "—", quebra)
+        row += max(1, len(todas))
     row += 2
     ws.write_string(row, 1, "Como ler", cab)
     for k, frase in enumerate([
-        "Efetiva → nominal: mensal = (1 + efetiva) ^ (1/12) − 1; nominal anual = 12 × mensal. O SAC cobra a taxa mensal sobre o saldo corrigido.",
+        "Efetiva → nominal: mensal = (1 + efetiva) ^ (1/12) − 1; nominal anual = 12 × mensal. A taxa mensal incide sobre o saldo corrigido.",
+        REGRAS_GERAIS,
         "Todos os bancos partem do mesmo saldo de quitação no corte; cada um soma as próprias despesas financiadas.",
         "Seguros: a mesma estimativa de Meu contrato para todos os bancos. MIP e DFI reais variam por banco, idade e apólice.",
         f"Índices do BCB incorporados até {HISTORICO_BCB_ULTIMO['IPCA']} (INCC e IPCA) e {HISTORICO_BCB_ULTIMO['TR']} (TR); consulta em {HISTORICO_BCB_CONSULTA}.",
@@ -2040,7 +2307,8 @@ def exportar_multibancos_xlsx(c, b, ix, ranking, corte, origem="Projeções", me
                    "Prestação total", "Saldo inicial", "Correção gerada", "Saldo final", "Índice", "Taxa do índice", "Origem do índice"]
         ws = folha(aba, f"{r['opcao']} — cronograma do banco", headers,
                    [14, 9, 18, 17, 16, 14, 12, 18, 19, 17, 19, 13, 14, 24],
-                   f"{r['indexador']} + {r['nominal_pct']:.4f}% a.a. nominal ({r['efetiva_pct']:.4f}% efetiva) · {r['prazo']} meses · crédito de {reais(r['credito'])}")
+                   f"{r['indexador']} + {r['nominal_pct']:.4f}% a.a. nominal ({r['efetiva_pct']:.4f}% efetiva) · {r['sistema']} · {r['prazo']} meses · crédito de {reais(r['credito'])}"
+                   + (f" · {reais(r['complemento'])} à vista no repasse" if r['complemento'] else ""))
         banco = [l for l in r["cenario"].linhas if eh_banco(l)]
         for i, l in enumerate(banco, 6):
             valores = [l.data, l.numero, l.base, l.correcao_paga, l.juros, l.seguros, l.tarifas, l.pagamento,
@@ -2110,13 +2378,13 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
         else:
             ws.write_string(row, col, str(value), fmt or texto)
 
-    resumo_ws = folha("Resumo", "Comparação dos custos estimados", ["Indicador", "Construtora", "Inter mesmo término", "Inter prazo escolhido"], [39, 23, 23, 24])
+    resumo_ws = folha("Resumo", "Comparação dos custos estimados", ["Indicador", "Construtora", f"{b.instituicao} mesmo término", f"{b.instituicao} prazo escolhido"], [39, 23, 23, 24])
     resumo_ws.freeze_panes(6, 2)
     resumo_ws.write_string(4, 1, "Estimativa nominal. As abas registram os parâmetros e as parcelas desta simulação.", nota)
-    plano_ws = folha("Parcelas mensais", "Planejamento dos pagamentos mês a mês", ["Mês", "Construtora (R$)", "Inter mesmo término (R$)", "Inter prazo escolhido (R$)", "Período"], [16, 24, 27, 28, 23])
+    plano_ws = folha("Parcelas mensais", "Planejamento dos pagamentos mês a mês", ["Mês", "Construtora (R$)", f"{b.instituicao} mesmo término (R$)", f"{b.instituicao} prazo escolhido (R$)", "Período"], [16, 24, 27, 28, 23])
     plano_ws.write_string(4, 1, "Inclui mensalidades, reforços e despesas nas respectivas datas. Histórico também é simulado.", nota)
-    nomes = {"construtora": "Construtora", "inter_referencia": "Inter mesmo prazo", "inter_escolhido": "Inter prazo escolhido",
-             "inter_compra_referencia": "Inter compra 100", "inter_compra": "Inter desde compra"}
+    nomes = {"construtora": "Construtora", "banco_referencia": "Banco mesmo prazo", "banco_escolhido": "Banco prazo escolhido",
+             "banco_compra_referencia": "Banco compra 100", "banco_compra": "Banco desde compra"}
     limites_raw = {}
     for chave, cs in cenarios.items():
         nome = nomes[chave]
@@ -2144,10 +2412,10 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
     prm = [
         ("Preço do imóvel", c.valor_imovel, "Informado pelo usuário"),
         ("Entrada", c.entrada, "Informada pelo usuário"),
-        ("Crédito bancário no momento escolhido", e.saldo + b.despesas_financiadas, "Saldo corrigido + juros decorridos + despesas financiadas"),
+        ("Crédito bancário no momento escolhido", cenarios["banco_referencia"].saldo_financiado, "Saldo corrigido + juros decorridos + despesas financiadas, limitado pela cota do banco"),
         ("Data de corte", e.data, "Pagamentos anteriores permanecem no histórico"),
         ("Primeira mensal bancária", vencimento(c.primeira_pos, b.apos_parcela), "Primeiro vencimento após o repasse"),
-        ("Taxa nominal anual do Inter", b.nominal_anual_pct / 100, "Padrão sugerido da cotação de referência; ajustável"),
+        ("Taxa nominal anual do banco", b.nominal_anual_pct / 100, "Taxa usada no cálculo mensal; a efetiva equivalente está na tela de bancos"),
         ("INCC mensal projetado", ix.incc_mensal, "Hipótese de projeção"),
         ("IPCA mensal projetado", ix.ipca_mensal, "Hipótese de projeção"),
         ("Juros simples mensais da construtora", c.juros_simples_pos_mensal, "Taxa por mês transcorrido"),
@@ -2155,26 +2423,30 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
         ("Parcelas pós-chaves da construtora", c.meses_pos, "Sempre 100"),
         ("Despesas financiadas", b.despesas_financiadas, "Padrão sugerido da cotação; confira eventuais sobreposições"),
         ("Tarifa mensal do banco", b.tarifa_mensal, "Padrão sugerido da cotação"),
-        ("Modelo do seguro bancário", b.seguro_modo, "Estimado: MIP proporcional ao saldo e DFI proporcional ao imóvel, sem faixa etária individual"),
+        ("Modelo do seguro bancário", b.seguro_modo, "Estimado: MIP proporcional ao saldo e DFI proporcional ao imóvel, sem faixa etária individual; igual para todos os bancos"),
         ("Parte fixa mensal do seguro bancário", b.dfi_estimado, "Aproximação do DFI; origem: parcela fixa presumida de 69,14 para imóvel de 460 mil"),
         ("Marco dos juros", c.data_habite_se or c.primeira_pos, "Previsão mensal ou mês efetivo informado"),
         ("Seguro mensal da construtora", c.seguro_mensal_construtora, "Zero significa não incluído"),
         ("Origem dos índices", origem, "Meses sem histórico usam projeções"),
         ("TR mensal projetada", ix.tr_mensal, "Hipótese de projeção; usada por bancos corrigidos pela TR"),
-        ("Indexador do banco principal", b.indexador, "Índice que corrige o saldo devedor no banco"),
+        ("Indexador do banco", b.indexador, "Índice que corrige o saldo devedor no banco"),
+        ("Banco analisado", b.instituicao, "Linha escolhida na tabela de bancos"),
+        ("Sistema de amortização", b.sistema, "SAC: amortização constante; Price: prestação recalculada"),
+        ("Cota máxima do banco (% da avaliação)", b.cota_pct, "Zero: cota não aplicada"),
+        ("Complemento à vista no repasse", cenarios["banco_referencia"].complemento_a_vista, "Parte do saldo que a cota do banco não cobre"),
     ]
     for row, (rotulo, valor, src) in enumerate(prm, 6):
         parametros.write_string(row, 1, rotulo, texto)
-        formato = pct if row in [11, 12, 13, 14, 24] else numero if row in [15, 16] else None
+        formato = pct if row in [11, 12, 13, 14, 24] else numero if row in [15, 16, 28] else None
         celula(parametros, row, 2, valor, formato)
         parametros.write_string(row, 3, src, texto)
     row = len(prm) + 8
     parametros.write_string(row, 1, "Referência dos valores padrão", cab)
-    parametros.write_string(row + 1, 1, "Cotação fornecida pelo usuário", texto)
-    parametros.write_string(row + 1, 3, "Crédito de 350 mil; taxa nominal de 10,02% a.a.; seguro inicial 147,85; tarifa 25; despesas 5 mil.", texto)
+    parametros.write_string(row + 1, 1, "Cotação de referência do seguro", texto)
+    parametros.write_string(row + 1, 3, "Proposta do Inter: crédito de 350 mil; seguro inicial 147,85; tarifa 25; despesas 5 mil. Base da estimativa de seguro de todos os bancos.", texto)
     for j, (rotulo, url) in enumerate(FONTES_INTER.items(), row + 3):
         parametros.write_string(j, 1, rotulo, texto)
-        parametros.write_url(j, 3, url, fontefmt, "Fonte oficial do Inter")
+        parametros.write_url(j, 3, url, fontefmt, "Explicação publicada pelo Inter")
     r = row + len(FONTES_INTER) + 5
     parametros.write_string(r, 1, "Calendário e hipóteses complementares", cab)
     complementos = [
@@ -2225,9 +2497,9 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
     plano = plano_mensal(cenarios)
     for i, linha in enumerate(plano, 6):
         celula(plano_ws, i, 1, linha["Mês"], mesfmt)
-        for j, chave in enumerate(["construtora", "inter_referencia", "inter_escolhido"], 2):
+        for j, chave in enumerate(["construtora", "banco_referencia", "banco_escolhido"], 2):
             nome, fim = nomes[chave], limites_raw[chave]
-            valor = linha[["Construtora (R$)", "Inter mesmo término (R$)", "Inter prazo escolhido (R$)"][j-2]]
+            valor = linha[["Construtora (R$)", "Banco mesmo término (R$)", "Banco prazo escolhido (R$)"][j-2]]
             formula = f'=SUMIFS(\'{nome}\'!$J$7:$J${fim},\'{nome}\'!$B$7:$B${fim},">="&$B{i+1},\'{nome}\'!$B$7:$B${fim},"<"&EDATE($B{i+1},1))'
             plano_ws.write_formula(i, j, formula, moeda, float(valor))
         plano_ws.write_string(i, 5, linha["Período"], texto)
@@ -2238,7 +2510,7 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
     # Composição mensal legível em abas próprias. Os componentes vêm dos
     # cronogramas de vencimentos; o total soma só o que é pago no mês.
     abas_composicao = {"construtora": "Mensal construtora",
-        "inter_referencia": "Mensal Inter mesmo prazo", "inter_escolhido": "Mensal Inter escolhido"}
+        "banco_referencia": "Mensal banco mesmo prazo", "banco_escolhido": "Mensal banco escolhido"}
     for chave, aba in abas_composicao.items():
         registros = composicao_mensal(cenarios[chave])
         colunas = list(registros[0])
@@ -2267,7 +2539,7 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
                "Maior mês do contrato", "Crédito bancário", "Meses no banco", "Primeira mensal bancária", "Último desembolso"]
     for i, rotulo in enumerate(rotulos, 6):
         resumo_ws.write_string(i, 1, rotulo, texto)
-    for col, chave in enumerate(["construtora", "inter_referencia", "inter_escolhido"], 2):
+    for col, chave in enumerate(["construtora", "banco_referencia", "banco_escolhido"], 2):
         cs, nome, fim = cenarios[chave], nomes[chave], limites_raw[chave]
         antes = sum((l.pagamento for l in cs.linhas if l.data <= e.data), ZERO)
         letra = chr(65 + col)
@@ -2282,7 +2554,7 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
             resumo_ws.write_formula(row, col, formula, totalfmt if row == 6 else moeda, float(cache))
         if cs.parcelas_banco:
             resumo_ws.write_formula(11, col, "='Parâmetros'!$C$9", moeda, float(cs.saldo_financiado))
-            resumo_ws.write_formula(12, col, f'=COUNTIF(\'{nome}\'!C7:C{fim},"* / SAC")', numero, cs.parcelas_banco)
+            resumo_ws.write_formula(12, col, f'=COUNTIF(\'{nome}\'!C7:C{fim},"* / SAC")+COUNTIF(\'{nome}\'!C7:C{fim},"* / Price")', numero, cs.parcelas_banco)
             primeira = next(l.data for l in cs.linhas if eh_banco(l))
             serial = (primeira - date(1899, 12, 30)).days
             resumo_ws.write_formula(13, col, "='Parâmetros'!$C$11", datafmt, serial)
@@ -2293,14 +2565,14 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
         ultima = cs.linhas[-1].data
         resumo_ws.write_formula(14, col, f"=MAX('{nome}'!B7:B{fim})", datafmt, (ultima - date(1899, 12, 30)).days)
     resumo_ws.write_string(17, 1, "Diferença para a construtora", texto)
-    resumo_ws.write_formula(17, 3, "=D7-C7", moeda, float(cenarios["inter_referencia"].total - cenarios["construtora"].total))
-    resumo_ws.write_formula(17, 4, "=E7-C7", moeda, float(cenarios["inter_escolhido"].total - cenarios["construtora"].total))
+    resumo_ws.write_formula(17, 3, "=D7-C7", moeda, float(cenarios["banco_referencia"].total - cenarios["construtora"].total))
+    resumo_ws.write_formula(17, 4, "=E7-C7", moeda, float(cenarios["banco_escolhido"].total - cenarios["construtora"].total))
     resumo_ws.write_string(20, 1, "Menor soma não significa menor prestação. Os valores futuros dependem dos índices projetados.", nota)
 
     if estudo is not None:
         ws = folha("Estudo de transferência", "Comparação dos momentos de transferência", ["Critério", "Estratégia", "Parcelas pagas", "Meses no banco", "Crédito", "Saldo para quitar", "Juros decorridos", "Pagamentos anteriores", "Banco futuro", "Custos posteriores", "Total", "Redução frente à construtora", "Primeira bancária", "Maior mês anterior", "Término", "Dentro dos limites", "Restrição"], [32, 23, 15, 16, 21, 21, 21, 23, 23, 22, 23, 25, 21, 23, 16, 18, 48])
         for i, l in enumerate(estudo, 6):
-            valores = [l['criterio'], l['acao'], l['apos_parcela'], l['prazo_inter'], l['principal_inter'],
+            valores = [l['criterio'], l['acao'], l['apos_parcela'], l['prazo_banco'], l['principal_banco'],
                 l['saldo_quitacao_estimado'], l['juros_decorridos_quitacao'], l['pago_construtora'], l['total_banco'],
                 l['custos_paralelos_futuros'], l['total'], l['economia_construtora'], l['primeira_prestacao'],
                 l['maior_mes_antes_transferir'], date.fromisoformat(l['termino']), 'Sim' if l['elegivel'] else 'Não', l['restricao']]
@@ -2319,15 +2591,16 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
 
 
 # INTERFACE STREAMLIT
-TELAS = ["1. Meu contrato", "2. Comparar custos", "3. Parcelas futuras", "4. Quando transferir", "5. Comparar bancos"]
+TELAS = ["1. Meu contrato", "2. Comparar bancos", "3. Detalhar um banco", "4. Parcelas futuras", "5. Quando transferir"]
 CAMPOS = """valor_imovel entrada primeira forma_entrada n_entrada mensal_pre meses_pre
-valor_adicional data_entrega juros_construtora nominal incc ipca prazo_inter apos_parcela
-despesas tarifa seguro_modo seguro_fixo seguro_construtora despesas_construtora
+valor_adicional data_entrega juros_construtora incc ipca tr janela_medias apos_parcela
+seguro_modo seguro_fixo seguro_construtora despesas_construtora
 entrada_individual assinatura_manual assinatura habite_manual habite_se entrada_compra_diferente
-entrada_inter fonte_indices inicio_estudo limite_mensal credito_minimo tr janela_medias
-modo_multibancos""".split()
+entrada_banco fonte_indices inicio_estudo limite_mensal credito_minimo modo_multibancos ordem_ranking
+banco_analise perfil_avaliacao perfil_renda perfil_idade perfil_cota perfil_desconto""".split()
 MODOS_SEGURO = {"Automático pelo imóvel e saldo": "estimado", "Informar valor mensal": "fixo",
                  "Perfil do arquivo anterior": "perfil_pdf"}
+ORDENS_RANKING = {"Soma nominal de tudo o que é pago": "total", "Valor presente (compara prazos diferentes)": "vp"}
 
 
 def moeda_input(rotulo, chave, padrao=0, ajuda=None):
@@ -2359,18 +2632,60 @@ def assinatura_dados(c, b, ix):
         format(v.normalize(), "f") if isinstance(v, Decimal) else serializar(v)).encode("utf-8")
 
 
-def calcular(c, b, ix, origem, limites=None):
-    validar_comparador(c); b.validar(); ix.validar()
+def ofertas_atuais():
+    """Bancos válidos da tabela (com os avisos das linhas ignoradas)."""
+    return ofertas_da_tabela(st.session_state.get("bancos_atual", []), ofertas_pesquisadas())
+
+
+def perfil_atual() -> Perfil:
+    ss = st.session_state
+    return Perfil(avaliacao=dinheiro(ss.get("perfil_avaliacao") or 0), renda=dinheiro(ss.get("perfil_renda") or 0),
+                  idade=int(ss.get("perfil_idade") or 0), aplicar_cota=bool(ss.get("perfil_cota", True)),
+                  desconto_anual_pct=decimal(ss.get("perfil_desconto") or 0))
+
+
+def calcular(c, modelo, ix, origem, limites=None):
+    """Calcula construtora × banco em análise e o estudo de momentos desse banco.
+
+    `modelo` carrega o que é comum a todos os bancos: corte do repasse, modelo de seguro e a
+    entrada do exercício desde a compra. Taxa, indexador, sistema, cota, prazo e custos vêm da
+    linha escolhida na tabela de bancos.
+    """
+    validar_comparador(c); modelo.validar(); ix.validar()
     limites = limites or RestricoesEstudo()
     limites.validar(c)
+    ofertas, _ = ofertas_atuais()
+    if not ofertas:
+        raise ValueError("Inclua ao menos um banco válido na tabela de Comparar bancos.")
+    perfil = perfil_atual()
+    perfil.validar()
+    if st.session_state.get("banco_analise") not in [o.nome for o in ofertas]:
+        ativos = [o for o in ofertas if o.ativo] or ofertas
+        ranking = comparar_bancos(c, modelo, ix, ativos, True, perfil, falhas=[])
+        melhor = next((r for r in ranking if r["tipo"] == "Banco"), None)
+        st.session_state["banco_analise"] = melhor["opcao"] if melhor else ativos[0].nome
+    oferta = next(o for o in ofertas if o.nome == st.session_state["banco_analise"])
+    b = oferta.banco(modelo)
+    avaliacao = perfil.avaliacao_usada(c)
     st.session_state["resultado"] = {
-        "contrato": c, "banco": b, "indices": ix, "origem": origem,
-        "cenarios": comparar(c, b, ix), "limites": limites,
-        "estudo": estudar_momentos(c, b, ix, limites), "assinatura": assinatura_dados(c, b, ix),
+        "contrato": c, "modelo": modelo, "banco": b, "oferta": oferta, "indices": ix, "origem": origem,
+        "perfil": perfil, "cenarios": comparar(c, b, ix, avaliacao), "limites": limites,
+        "estudo": estudar_momentos(c, b, ix, limites, avaliacao), "assinatura": assinatura_dados(c, modelo, ix),
     }
 
 
-def aplicar_configuracao(c, b, ix, fonte=None):
+def recalcular(r, modelo=None):
+    """Refaz o cálculo com o banco e o perfil atuais; devolve o resultado novo ou None se falhar."""
+    try:
+        with st.spinner("Calculando…"):
+            calcular(r["contrato"], modelo or r["modelo"], r["indices"], r["origem"], r["limites"])
+        return st.session_state["resultado"]
+    except (ValueError, ArithmeticError, TypeError, InvalidOperation) as exc:
+        st.error(f"Não foi possível calcular: {exc}")
+        return None
+
+
+def aplicar_configuracao(c, modelo, ix, fonte=None, bancos=None, banco_analise=None, perfil=None):
     # Os editores recebem uma base estável. Suas alterações não são reaplicadas
     # sobre uma tabela já alterada a cada rerun do Streamlit.
     for chave in list(st.session_state):
@@ -2382,6 +2697,8 @@ def aplicar_configuracao(c, b, ix, fonte=None):
               for d in c.despesas_programadas]
     entrada_itens = [{"Valor (R$)": float(v)} for v in c.valores_entrada]
     resto = c.total_pre - sum((e.valor for e in c.extras), ZERO)
+    tabela = bancos or linhas_bancos(ofertas_pesquisadas())
+    perfil = perfil or Perfil(desconto_anual_pct=efetiva_de_nominal(ix.ipca_mensal * 1200).quantize(Decimal("0.01")))
     st.session_state.update({
         "valor_imovel": float(c.valor_imovel), "entrada": float(c.entrada),
         "primeira": c.primeira_parcela,
@@ -2390,13 +2707,10 @@ def aplicar_configuracao(c, b, ix, fonte=None):
         "mensal_pre": float(dinheiro(resto / c.meses_pre)) if c.meses_pre else 0.0,
         "valor_adicional": float(c.valor_chaves), "data_entrega": c.chaves,
         "juros_construtora": float(c.juros_simples_pos_mensal * 100),
-        "nominal": float(b.nominal_anual_pct), "incc": float(ix.incc_mensal * 100),
-        "ipca": float(ix.ipca_mensal * 100), "tr": float(ix.tr_mensal * 100),
+        "incc": float(ix.incc_mensal * 100), "ipca": float(ix.ipca_mensal * 100), "tr": float(ix.tr_mensal * 100),
         "janela_medias": janela_das_medias(ix.incc_mensal * 100, ix.ipca_mensal * 100, ix.tr_mensal * 100),
-        "prazo_inter": b.prazo_meses,
-        "apos_parcela": b.apos_parcela, "despesas": float(b.despesas_financiadas),
-        "tarifa": float(b.tarifa_mensal), "seguro_fixo": float(b.seguro_fixo),
-        "seguro_modo": next(k for k, v in MODOS_SEGURO.items() if v == b.seguro_modo),
+        "apos_parcela": modelo.apos_parcela, "seguro_fixo": float(modelo.seguro_fixo),
+        "seguro_modo": next(k for k, v in MODOS_SEGURO.items() if v == modelo.seguro_modo),
         "seguro_construtora": float(c.seguro_mensal_construtora),
         "despesas_construtora": float(c.despesas_extras_pos),
         "entrada_individual": bool(c.valores_entrada),
@@ -2404,30 +2718,33 @@ def aplicar_configuracao(c, b, ix, fonte=None):
         "assinatura": c.assinatura,
         "habite_manual": c.data_habite_se is not None and mes(c.data_habite_se) != mes(c.primeira_pos),
         "habite_se": c.data_habite_se or mes(c.primeira_pos),
-        "entrada_compra_diferente": b.entrada_compra != c.entrada,
-        "entrada_inter": float(b.entrada_compra),
+        "entrada_compra_diferente": modelo.entrada_compra != c.entrada,
+        "entrada_banco": float(modelo.entrada_compra),
         "historico_importado": ix.historico,
         "fonte_indices": fonte or ("Histórico salvo + projeções" if ix.historico else "Só médias projetadas"),
-        "bancos_base": linhas_bancos(ofertas_pesquisadas(b)), "bancos_atual": linhas_bancos(ofertas_pesquisadas(b)),
+        "bancos_base": tabela, "bancos_atual": tabela,
         "bancos_versao": st.session_state.get("bancos_versao", 0) + 1,
+        "perfil_avaliacao": float(perfil.avaliacao), "perfil_renda": float(perfil.renda), "perfil_idade": perfil.idade,
+        "perfil_cota": perfil.aplicar_cota, "perfil_desconto": float(perfil.desconto_anual_pct),
         "extras_base": extras, "extras_atual": extras,
         "custos_base": custos, "custos_atual": custos,
         "entrada_itens_base": entrada_itens, "entrada_itens_atual": entrada_itens,
-        "contrato_base": c, "banco_base": b, "indices_base": ix,
+        "contrato_base": c, "banco_base": modelo, "indices_base": ix,
         "inicio_estudo": 0, "limite_mensal": 0.0, "credito_minimo": 0.0,
         "config_versao": st.session_state.get("config_versao", 0) + 1,
     })
-    st.session_state.pop("resultado", None)
-    st.session_state.pop("bc_cache", None)
-    st.session_state.pop("entrega_automatica", None)
+    for chave in ("resultado", "bc_cache", "entrega_automatica", "banco_analise", "series_multibancos"):
+        st.session_state.pop(chave, None)
+    if banco_analise:
+        st.session_state["banco_analise"] = banco_analise
 
 
 def carregar_exemplo():
     c, ix = contrato_exemplo(), indices_exemplo()
-    # Janeiro permanece com a construtora; a primeira bancária é fevereiro/2027.
-    b = banco_estimado(c.valor_imovel, Inter().entrada_compra, apos=1)
-    aplicar_configuracao(c, b, ix, FONTE_EMBUTIDA)
-    calcular(c, b, ix, "Dados de Wallace · " + FONTE_EMBUTIDA)
+    # Janeiro permanece com a construtora; a primeira prestação bancária é fevereiro/2027.
+    modelo = banco_estimado(c.valor_imovel, Banco().entrada_compra, apos=1)
+    aplicar_configuracao(c, modelo, ix, FONTE_EMBUTIDA)
+    calcular(c, modelo, ix, "Dados de Wallace · " + FONTE_EMBUTIDA)
     st.session_state.update(perfil="Wallace", tela=TELAS[1])
 
 
@@ -2445,7 +2762,7 @@ def novo_contrato():
 def navegar(tela):
     if st.session_state.get("tela") == TELAS[0] and tela != TELAS[0]:
         consolidar_editores()
-    if st.session_state.get("tela") == TELAS[4] and tela != TELAS[4]:
+    if st.session_state.get("tela") == TELAS[1] and tela != TELAS[1]:
         consolidar_bancos()
     st.session_state["proxima_tela"] = tela
     st.rerun()
@@ -2460,7 +2777,7 @@ def consolidar_editores():
 def ao_navegar():
     if st.session_state.get("tela_anterior") == TELAS[0]:
         consolidar_editores()
-    if st.session_state.get("tela_anterior") == TELAS[4]:
+    if st.session_state.get("tela_anterior") == TELAS[1]:
         consolidar_bancos()
 
 
@@ -2496,18 +2813,37 @@ def abrir_arquivo_salvo():
         limites = RestricoesEstudo(raw.get("primeira_parcela", 0),
             decimal(raw.get("limite_mensal_construtora", 0)), decimal(raw.get("financiamento_minimo", 0)))
         limites.validar(c)
+        tabela = bancos_salvos(dados.get("bancos"))
+        if not tabela:
+            # Arquivo anterior à tabela de bancos: parte das linhas pesquisadas e
+            # reescreve a do banco salvo com as condições que estavam no arquivo.
+            tabela = linhas_bancos(ofertas_pesquisadas(b.prazo_meses, b.despesas_financiadas))
+        if b.instituicao not in [t["Banco / linha"] for t in tabela]:
+            tabela.insert(0, {})
+        for linha in tabela:
+            if not linha or linha.get("Banco / linha") == b.instituicao:
+                linha.update({"Comparar": True, "Banco / linha": b.instituicao, "Indexador": b.indexador,
+                    "Taxa (% a.a.)": float(b.nominal_anual_pct), "Tipo da taxa": "Nominal", "Sistema": b.sistema,
+                    "Prazo (meses)": b.prazo_meses, "Cota máx. (%)": float(b.cota_pct or linha.get("Cota máx. (%)") or 0),
+                    "Tarifa mensal (R$)": float(b.tarifa_mensal), "Despesas financiadas (R$)": float(b.despesas_financiadas)})
+                break
+        pf = dados.get("perfil") or {}
+        if pf:
+            perfil = Perfil(dinheiro(pf.get("avaliacao", 0)), dinheiro(pf.get("renda", 0)), int(pf.get("idade", 0)),
+                            bool(pf.get("aplicar_cota", True)), decimal(pf.get("desconto_anual_pct", 0)))
+        else:  # arquivos antigos não tinham cota nem valor presente
+            perfil = Perfil(aplicar_cota=False, desconto_anual_pct=efetiva_de_nominal(ix.ipca_mensal * 1200).quantize(Decimal("0.01")))
+        perfil.validar()
         # Executado antes de desenhar os controles: só aplica o arquivo inteiro
         # depois de validá-lo, sem sobrescrever widgets já exibidos no rerun.
-        aplicar_configuracao(c, b, ix)
-        salvos = bancos_salvos(dados.get("bancos"))
-        if salvos:
-            st.session_state.update(bancos_base=salvos, bancos_atual=salvos)
+        aplicar_configuracao(c, b, ix, bancos=tabela, banco_analise=dados.get("banco_analise") or b.instituicao, perfil=perfil)
         calcular(c, b, ix, dados.get("origem_indices", "Arquivo salvo"), limites)
         st.session_state.update(perfil="Simulação salva", tela=TELAS[1], inicio_estudo=limites.primeira_parcela,
             limite_mensal=float(limites.limite_mensal_construtora), credito_minimo=float(limites.financiamento_minimo))
-        if dados.get("contrato", {}).get("regime_juros", "simples") != "simples":
-            st.session_state["aviso_importacao"] = "Arquivo anterior adaptado para juros simples. Valores e datas preservados."
-    except (ValueError, TypeError, UnicodeError, KeyError, AttributeError) as exc:
+        if dados.get("versao") not in ("7.0",):
+            st.session_state["aviso_importacao"] = ("Arquivo de versão anterior: valores e datas preservados. "
+                "O banco salvo virou uma linha da tabela de bancos; a cota de financiamento veio desligada para manter os totais.")
+    except (ValueError, TypeError, UnicodeError, KeyError, AttributeError, InvalidOperation) as exc:
         st.session_state["erro_importacao"] = f"Não foi possível abrir o arquivo: {exc}"
 
 
@@ -2592,7 +2928,7 @@ def tabela_medias():
 def editar_dados():
     base, banco_base, ix_base = (st.session_state[k] for k in ("contrato_base", "banco_base", "indices_base"))
     st.subheader("Preencha os valores do seu contrato")
-    st.write("As taxas e médias já estão sugeridas. Comece pelo imóvel e pela divisão dos pagamentos.")
+    st.write("Aqui entram o contrato com a construtora e as médias de inflação. As taxas dos bancos ficam na tela Comparar bancos.")
     with st.container(border=True):
         st.markdown("**Imóvel e entrada**")
         a, b = st.columns(2)
@@ -2647,46 +2983,44 @@ def editar_dados():
         st.caption(f"Mensais: {reais(mensais_total)} · Reforços e chaves: {reais(total_pre - mensais_total)} · Total original da fase: {reais(total_pre)}.")
 
     with st.container(border=True):
-        st.markdown("**Prazo e padrões sugeridos**")
-        prazo = int(inteiro("Em quantos meses você pretende pagar o Inter?", "prazo_inter", 240, 1, 420))
-        st.write(f"Inter: **{st.session_state['nominal']:.2f}% nominal ao ano · SAC + IPCA**. "
-                 f"Construtora: **{st.session_state['juros_construtora']:.2f}% de juros simples por mês · 100 parcelas**.")
+        st.markdown("**Juros da construtora e projeção dos índices**")
         sincronizar_janela()
         st.radio("Médias usadas para projetar INCC, IPCA e TR", list(JANELAS_MEDIAS), key="janela_medias",
                  horizontal=True, on_change=aplicar_janela,
                  help="Médias geométricas mensais do Banco Central, já calculadas e incorporadas ao aplicativo.")
-        st.write(f"Projeções mensais: **INCC {st.session_state['incc']:.4f}% · IPCA {st.session_state['ipca']:.4f}% · TR {st.session_state['tr']:.4f}%**.")
-        st.caption("Taxa do Inter sugerida pela proposta de referência. Índices futuros pelas médias escolhidas acima; meses já publicados usam os índices reais.")
-        with st.expander("Ajustar taxas e médias projetadas"):
+        st.write(f"Construtora: **{st.session_state['juros_construtora']:.2f}% de juros simples por mês · 100 parcelas**. "
+                 f"Projeções mensais: **INCC {st.session_state['incc']:.4f}% · IPCA {st.session_state['ipca']:.4f}% · TR {st.session_state['tr']:.4f}%**.")
+        st.caption("Meses já publicados usam os índices reais; os futuros usam as médias escolhidas. O INCC e o IPCA corrigem a construtora; "
+                   "a TR ou o IPCA corrigem o saldo no banco, conforme a linha de cada um.")
+        with st.expander("Ajustar juros e médias projetadas"):
             a, b = st.columns(2)
             with a:
-                nominal = percentual("Taxa nominal do Inter (% ao ano)", "nominal", 10.02)
                 juros = percentual("Juros simples da construtora (% ao mês)", "juros_construtora", 1)
-            with b:
                 incc = percentual("INCC projetado (% ao mês)", "incc", .5192, -99.0)
+            with b:
                 ipca = percentual("IPCA projetado (% ao mês)", "ipca", .3848, -99.0)
                 tr = percentual("TR projetada (% ao mês)", "tr", .1306, -99.0)
-            st.caption("As médias são aplicadas aos meses sem índice publicado. Ao digitar outros valores, a escolha acima passa a Personalizado. Preencha zero para simular sem correção. A taxa bancária é uma sugestão da cotação de referência, sujeita à proposta de cada pessoa.")
+            st.caption("As médias são aplicadas aos meses sem índice publicado. Ao digitar outros valores, a escolha acima passa a Personalizado. Preencha zero para simular sem correção.")
         with st.expander("Como as médias foram calculadas e o que elas representam"):
             st.caption(f"Médias geométricas mensais dos últimos meses publicados de cada série do Banco Central (INCC-DI 192, IPCA 433, TR 226), "
                        f"até {HISTORICO_BCB_ULTIMO['IPCA']} para INCC e IPCA e até {HISTORICO_BCB_ULTIMO['TR']} para a TR. Consulta em {HISTORICO_BCB_CONSULTA}.")
             st.dataframe(tabela_medias(), hide_index=True, width="stretch")
             st.markdown(AVALIACAO_MEDIAS)
-        st.caption(f"Custos sugeridos no Inter: {reais(st.session_state['despesas'])} financiados + {reais(st.session_state['tarifa'])}/mês. Seguro: {st.session_state['seguro_modo'].lower()}.")
 
     individuais, custos = (), []
     with st.expander("Ajustar seguros e despesas — opcional"):
         a, b = st.columns(2)
         with a:
             modos = list(MODOS_SEGURO) if banco_base.seguro_modo == "perfil_pdf" else list(MODOS_SEGURO)[:2]
-            modo = st.selectbox("Seguro do Inter", modos, key="seguro_modo")
+            modo = st.selectbox("Seguro dos bancos (MIP + DFI)", modos, key="seguro_modo",
+                help="O mesmo modelo vale para todos os bancos da comparação.")
             fixo = moeda_input("Seguro mensal informado (R$)", "seguro_fixo") if MODOS_SEGURO[modo] == "fixo" else st.session_state["seguro_fixo"]
             seguro_c = moeda_input("Seguro mensal da construtora (R$)", "seguro_construtora")
         with b:
-            despesas = moeda_input("Despesas financiadas no Inter (R$)", "despesas")
-            tarifa = moeda_input("Tarifa mensal do Inter (R$)", "tarifa")
             despesas_c = moeda_input("Outra despesa à vista da construtora (R$)", "despesas_construtora")
-        st.caption("No automático, o seguro usa proporções da proposta: uma parte acompanha o valor do imóvel e outra acompanha o saldo. É uma aproximação; idade e cobertura individual não são reproduzidas. Zero em um custo significa que ele não foi incluído.")
+            st.caption("Tarifa mensal e despesas financiadas de cada banco ficam na tabela de Comparar bancos.")
+        st.caption("No automático, o seguro usa as proporções de uma proposta real de referência: uma parte acompanha o valor do imóvel (DFI) e outra o saldo (MIP). "
+                   "É uma aproximação igual para todos os bancos; o MIP verdadeiro cresce com a idade e muda de banco para banco. Com uma proposta em mãos, informe o valor mensal.")
         st.markdown("**Registro e outras despesas com vencimento próprio**")
         ed = editor_tabela("custos", ["Vencimento", "Valor (R$)", "Descrição"], {
             "Vencimento": st.column_config.DateColumn(format="DD/MM/YYYY"),
@@ -2711,12 +3045,12 @@ def editar_dados():
                 raise ValueError("Complete os valores individuais da entrada.")
             individuais = tuple(dinheiro(v) for v in ed["Valor (R$)"])
             st.caption("A quantidade e a soma devem fechar com a entrada informada. Desmarque para dividir igualmente.")
-        distinta = st.checkbox("Usar outra entrada no exercício de financiamento desde a compra", key="entrada_compra_diferente")
-        compra = moeda_input("Entrada no exercício desde a compra (R$)", "entrada_inter") if distinta else entrada
+        distinta = st.checkbox("Usar outra entrada no exercício de financiamento bancário desde a compra", key="entrada_compra_diferente")
+        compra = moeda_input("Entrada no exercício desde a compra (R$)", "entrada_banco") if distinta else entrada
 
     if valor is None or valor <= 0:
         raise ValueError("Informe o preço do imóvel para calcular a comparação.")
-    if any(v is None for v in (entrada, mensal, adicional, juros, incc, ipca, tr, nominal, despesas, tarifa, seguro_c, despesas_c, fixo, compra)):
+    if any(v is None for v in (entrada, mensal, adicional, juros, incc, ipca, tr, seguro_c, despesas_c, fixo, compra)):
         raise ValueError("Complete os campos vazios; use zero quando não houver pagamento.")
     if npre == 0 and mensal:
         raise ValueError("Sem mensais da obra, deixe o valor dessas mensais em zero.")
@@ -2727,13 +3061,12 @@ def editar_dados():
         despesas_extras_pos=dinheiro(despesas_c), data_chaves=entrega, data_habite_se=mes(habite) if habite else None,
         valores_entrada=individuais, despesas_programadas=tuple(custos), seguro_mensal_construtora=dinheiro(seguro_c))
     padrao = banco_estimado(valor)
-    b = replace(banco_base, nominal_anual_pct=decimal(nominal), despesas_financiadas=dinheiro(despesas),
-        tarifa_mensal=dinheiro(tarifa), prazo_meses=prazo, apos_parcela=st.session_state["apos_parcela"],
+    b = replace(banco_base, apos_parcela=st.session_state["apos_parcela"],
         seguro_modo=MODOS_SEGURO[modo], seguro_fixo=dinheiro(fixo),
         dfi_estimado=padrao.dfi_estimado if MODOS_SEGURO[modo] == "estimado" else banco_base.dfi_estimado,
         entrada_compra=dinheiro(compra))
     ix = replace(ix_base, incc_mensal=decimal(incc)/100, ipca_mensal=decimal(ipca)/100, tr_mensal=decimal(tr)/100)
-    ix, origem = indices_opcionais(ix, primeira, nentrada, npre, prazo)
+    ix, origem = indices_opcionais(ix, primeira, nentrada, npre, 420)
     return c, b, ix, origem
 
 
@@ -2753,17 +3086,20 @@ def tela_dados():
     except (ValueError, ArithmeticError, TypeError, InvalidOperation) as exc:
         erro = str(exc)
         st.session_state.pop("resultado", None)
-    if st.button("Calcular comparação e parcelas futuras", type="primary", key="calcular", width="stretch"):
+    if st.button("Calcular e comparar os bancos", type="primary", key="calcular", width="stretch"):
         if erro:
             st.error(erro)
         else:
-            with st.spinner("Calculando parcelas e momentos de transferência…"):
-                calcular(*dados)
-            navegar(TELAS[1])
+            try:
+                with st.spinner("Calculando a construtora e os bancos…"):
+                    calcular(*dados)
+                navegar(TELAS[1])
+            except (ValueError, ArithmeticError, TypeError, InvalidOperation) as exc:
+                st.error(str(exc))
     elif erro:
         st.info(erro)
     else:
-        st.caption("Depois de alterar os dados, clique em Calcular. Os resultados incluem a soma completa e o calendário de pagamentos.")
+        st.caption("Depois de alterar os dados, clique em Calcular. A tela seguinte compara a construtora com todos os bancos.")
     reabrir_configuracao()
 
 
@@ -2772,27 +3108,29 @@ def tabela_valores(linhas):
 
 
 def notas_resultado(r):
-    c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
-    st.caption(f"Estimativa nominal: INCC {ix.incc_mensal*100:.4f}%, IPCA {ix.ipca_mensal*100:.4f}% e TR {ix.tr_mensal*100:.4f}% ao mês nos meses projetados; "
-               f"Inter {b.nominal_anual_pct:.2f}% nominal a.a. Índices: {r['origem']}. "
-               "O passado também é simulado. O resultado soma todos os desembolsos, sem trazer valores a valor presente.")
+    c, ix = r["contrato"], r["indices"]
+    st.caption(f"Estimativa, não proposta. Meses projetados: INCC {ix.incc_mensal*100:.4f}%, IPCA {ix.ipca_mensal*100:.4f}% e TR {ix.tr_mensal*100:.4f}% ao mês. "
+               f"Índices: {r['origem']}. O passado também é simulado. As taxas dos bancos são mínimas divulgadas; "
+               "a proposta de cada pessoa, o seguro pela idade e o custo efetivo total (CET) podem mudar o resultado.")
     if not c.seguro_mensal_construtora:
-        st.caption("Seguro da construtora não informado: não incluído. A taxa e o seguro bancários reais dependem da proposta de cada pessoa.")
+        st.caption("Seguro da construtora não informado: não incluído. ITBI, escritura e registro do financiamento não entram, salvo se você os lançou como despesa.")
 
 
 def arquivos_resultado(r):
-    assinatura = b"6.0:" + assinatura_dados(r["contrato"], r["banco"], r["indices"]) + json.dumps(asdict(r["limites"]), default=str).encode()
+    assinatura = (b"7.0:" + assinatura_dados(r["contrato"], r["banco"], r["indices"])
+                  + json.dumps([asdict(r["limites"]), asdict(r["perfil"])], default=str).encode())
     if r.get("xlsx_assinatura") != assinatura:
         r["xlsx"] = exportar_xlsx(r["contrato"], r["banco"], r["indices"], r["cenarios"],
             r["estudo"], r["limites"], r["origem"])
         r["xlsx_assinatura"] = assinatura
     a, b = st.columns(2)
-    a.download_button("Baixar Excel (.xlsx)", r["xlsx"], "comparacao_financiamento.xlsx",
+    a.download_button(f"Baixar Excel de {r['banco'].instituicao} (.xlsx)", r["xlsx"], "comparacao_financiamento.xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="baixar_excel", width="stretch")
     b.download_button("Salvar minha simulação (.json)", parametros_json(r["contrato"], r["banco"], r["indices"], r["origem"], r["limites"],
-            limpar_registros(st.session_state.get("bancos_atual"))),
+            limpar_registros(st.session_state.get("bancos_atual")), r["banco"].instituicao, r["perfil"]),
         "parametros.json", "application/json", key="salvar_parametros", width="stretch")
-    st.caption("Excel: resumo, totais e composição mensal das parcelas, cronogramas, parâmetros e estudo de transferência. JSON: reabre seus dados e a tabela de bancos no aplicativo.")
+    st.caption("Excel: construtora × o banco em análise, com resumo, composição mensal, cronogramas, parâmetros e estudo de transferência. "
+               "JSON: reabre contrato, tabela de bancos e perfil no aplicativo.")
 
 
 def cartao_cenario(titulo, cs, corte, detalhe):
@@ -2806,52 +3144,87 @@ def cartao_cenario(titulo, cs, corte, detalhe):
         parcelas = [l for l in cs.linhas if eh_banco(l)]
         if parcelas:
             st.write(f"Primeira prestação do banco: **{reais(parcelas[0].pagamento)}**")
+        if cs.complemento_a_vista:
+            st.write(f"À vista no repasse (fora da cota): **{reais(cs.complemento_a_vista)}**")
 
 
-def tela_comparacao(r):
-    st.subheader("Compare a soma completa dos pagamentos")
+def campo_corte(r, rotulo="Parcelas finais pagas à construtora antes do repasse"):
+    """Mesmo corte em todas as telas; recalcula quando muda."""
+    modelo = r["modelo"]
+    apos = inteiro(rotulo, "apos_parcela", modelo.apos_parcela, 0, 99,
+        "Zero transfere antes da primeira das 100 parcelas. A tela Quando transferir testa todos os meses.")
+    if apos is not None and int(apos) != modelo.apos_parcela:
+        return recalcular(r, replace(modelo, apos_parcela=int(apos))) or r
+    return r
+
+
+def escolher_banco(r):
+    """Seletor do banco em análise. Recalcula se o banco, sua linha na tabela ou o perfil mudaram."""
+    ofertas, _ = ofertas_atuais()
+    if not ofertas:
+        st.warning("Não há banco válido na tabela. Volte a Comparar bancos e inclua ao menos um.")
+        return None
+    nomes = [o.nome for o in ofertas if o.ativo] + [o.nome for o in ofertas if not o.ativo]
+    if st.session_state.get("banco_analise") not in nomes:
+        st.session_state["banco_analise"] = nomes[0]
+    a, d = st.columns([1, 1.6])
+    nome = a.selectbox("Banco em análise", nomes, key="banco_analise",
+        help="Qualquer linha da tabela de Comparar bancos. Para mudar taxa, sistema ou prazo, edite a tabela.")
+    oferta = next(o for o in ofertas if o.nome == nome)
+    d.markdown(f'<div class="faixa uma"><div class="item"><div class="rotulo">{html.escape(oferta.referencia)}</div>'
+               f'<div class="valor menor">{html.escape(oferta.resumo)}</div></div></div>', unsafe_allow_html=True)
+    if asdict(oferta.banco(r["modelo"])) != asdict(r["banco"]) or perfil_atual() != r["perfil"]:
+        return recalcular(r)
+    return r
+
+
+def tela_detalhe(r):
+    st.subheader("Construtora × um banco, em detalhe")
+    r = escolher_banco(r)
+    if r is None:
+        return
+    r = campo_corte(r, "Quantas parcelas finais você paga à construtora antes do repasse?")
     c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
-    apos = int(inteiro("Quantas parcelas finais você paga à construtora antes do Inter?", "apos_parcela", b.apos_parcela, 0, 99,
-        "Zero transfere antes da primeira das 100 parcelas. O estudo Quando transferir testa todos os meses automaticamente."))
-    if apos != b.apos_parcela:
-        calcular(c, replace(b, apos_parcela=apos), ix, r["origem"], r["limites"])
-        r = st.session_state["resultado"]
-        b = r["banco"]
+    nome = b.instituicao
     cenarios = r["cenarios"]
     corte = estado_da_divida(c, ix, b.apos_parcela).data
-    modo = st.radio("Qual comparação você quer ver?", ["Mesmo término da construtora", "Prazo que escolhi para o Inter"],
+    modo = st.radio("Qual comparação você quer ver?", ["Mesmo término da construtora", "Prazo da linha na tabela de bancos"],
         horizontal=True, key="modo_comparacao")
-    chave = "inter_referencia" if modo.startswith("Mesmo") else "inter_escolhido"
+    chave = "banco_referencia" if modo.startswith("Mesmo") else "banco_escolhido"
     banco, construtora = cenarios[chave], cenarios["construtora"]
-    st.info(f"As duas opções terminam em {c.fim:%m/%Y}. Após o repasse, o banco usa as {100-b.apos_parcela} mensais restantes." if chave == "inter_referencia"
-        else f"O banco usa os {b.prazo_meses} meses escolhidos. Aqui você vê o custo e as parcelas desse prazo; a construtora mantém suas 100 parcelas.")
+    st.info(f"As duas opções terminam em {c.fim:%m/%Y}. Após o repasse, {nome} usa as {100-b.apos_parcela} mensais restantes." if chave == "banco_referencia"
+        else f"{nome} usa os {b.prazo_meses} meses da tabela de bancos; a construtora mantém suas 100 parcelas. Prazo maior alivia o mês e aumenta a soma.")
     st.caption(f"Primeira prestação bancária em {vencimento(c.primeira_pos, b.apos_parcela):%m/%Y}. Os pagamentos anteriores ao repasse entram na soma dos dois caminhos.")
     a, d = st.columns(2)
     with a:
         cartao_cenario("Continuar na construtora", construtora, corte, "100 parcelas pós-chaves, com juros simples e correção")
     with d:
-        cartao_cenario("Transferir o saldo para o Inter", banco, corte, f"{banco.parcelas_banco} prestações bancárias após o repasse")
+        cartao_cenario(f"Transferir o saldo para {nome}", banco, corte,
+                       f"{banco.parcelas_banco} prestações · {b.sistema} · {b.indexador} + {pct_br(b.nominal_anual_pct, 4)} a.a. nominal")
     diferenca = banco.total - construtora.total
     if diferenca:
-        vencedor = "Construtora" if diferenca > 0 else "Inter"
+        vencedor = "Construtora" if diferenca > 0 else nome
         st.success(f"{vencedor}: menor soma neste cenário, por {reais(abs(diferenca))}.")
     else:
         st.info("As duas opções têm a mesma soma total neste cenário.")
+    desconto = r["perfil"].desconto_mensal
     linhas = []
-    for rotulo, cs in [("Construtora", construtora), ("Inter", banco)]:
+    for rotulo, cs in [("Construtora", construtora), (nome, banco)]:
         antes = sum((l.pagamento for l in cs.linhas if l.data <= corte), ZERO)
         linhas.append({"Plano": rotulo, "Até o corte": antes, "Depois do corte": cs.total-antes,
-            "Total da compra": cs.total, "Acima do preço original": cs.total-c.valor_imovel})
+            "Total da compra": cs.total, "Acima do preço original": cs.total-c.valor_imovel,
+            "Valor presente no corte": valor_presente(cs, corte, desconto)})
     st.dataframe(tabela_valores(linhas), hide_index=True, width="stretch")
-    st.caption("O banco quitar a construtora não cria um segundo pagamento do mesmo principal. A soma inclui o que foi pago antes e o que será pago depois.")
+    st.caption(f"O banco quitar a construtora não cria um segundo pagamento do mesmo principal. O valor presente traz os pagamentos futuros "
+               f"à data do corte a {pct_br(r['perfil'].desconto_anual_pct)} ao ano (ajuste em Comparar bancos).")
     a, d = st.columns(2)
     if a.button("Ver as parcelas futuras", key="ir_parcelas", type="primary", width="stretch"):
-        navegar(TELAS[2])
-    if d.button("Encontrar o melhor mês para transferir", key="ir_estudo", width="stretch"):
         navegar(TELAS[3])
+    if d.button("Encontrar o melhor mês para transferir", key="ir_estudo", width="stretch"):
+        navegar(TELAS[4])
     arquivos_resultado(r)
     notas_resultado(r)
-    with st.expander("Como o saldo para o Inter foi calculado?"):
+    with st.expander(f"Como o saldo para {nome} foi calculado?"):
         e = estado_da_divida(c, ix, b.apos_parcela)
         st.dataframe(tabela_valores([
             {"Componente": "Principal ainda não amortizado", "Valor": e.base},
@@ -2859,13 +3232,14 @@ def tela_comparacao(r):
             {"Componente": "Juros já decorridos, conforme hipótese de quitação", "Valor": e.juros_decorridos},
             {"Componente": "Saldo estimado para quitar a construtora", "Valor": e.saldo},
             {"Componente": "Despesas financiadas no banco", "Valor": b.despesas_financiadas},
-            {"Componente": "Crédito total estimado no Inter", "Valor": e.saldo+b.despesas_financiadas},
+            {"Componente": "Pago à vista no repasse, por causa da cota do banco", "Valor": -banco.complemento_a_vista},
+            {"Componente": f"Crédito estimado em {nome}", "Valor": banco.saldo_financiado},
         ]), hide_index=True, width="stretch")
         st.caption("Inclui a correção já distribuída nas parcelas ainda abertas, inclusive chaves, quando devidas. O valor final de quitação deve ser conferido com a construtora.")
-    with st.expander("Exercício adicional: Inter desde a compra"):
-        st.caption(f"Entrada à vista de {reais(b.entrada_compra)} e crédito integral no início. É um exercício; não reproduz liberações durante a obra. Ajuste a entrada em Meu contrato, se necessário.")
+    with st.expander(f"Exercício adicional: {nome} desde a compra"):
+        st.caption(f"Entrada à vista de {reais(b.entrada_compra)} e crédito integral no início. É um exercício; não reproduz liberações durante a obra nem a cota do banco. Ajuste a entrada em Meu contrato, se necessário.")
         st.dataframe(pd.DataFrame([{"Plano": cenarios[k].nome, "Total da compra": reais(cenarios[k].total),
-            "Meses no banco": cenarios[k].parcelas_banco} for k in ("construtora", "inter_compra_referencia", "inter_compra")]), hide_index=True, width="stretch")
+            "Meses no banco": cenarios[k].parcelas_banco} for k in ("construtora", "banco_compra_referencia", "banco_compra")]), hide_index=True, width="stretch")
     explicacao_modelo(r)
 
 
@@ -2880,32 +3254,37 @@ def grafico_mensal(df, colunas):
 
 def tela_parcelas(r):
     st.subheader("Planeje os pagamentos de cada mês")
+    r = escolher_banco(r)
+    if r is None:
+        return
     c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
-    modo = st.radio("Prazo do Inter neste planejamento", ["Meu prazo escolhido", "Mesmo término da construtora"], horizontal=True, key="modo_parcelas")
-    chave = "inter_escolhido" if modo == "Meu prazo escolhido" else "inter_referencia"
-    col_inter = "Inter prazo escolhido (R$)" if chave == "inter_escolhido" else "Inter mesmo término (R$)"
+    nome = b.instituicao
+    modo = st.radio(f"Prazo de {nome} neste planejamento", ["Prazo da tabela de bancos", "Mesmo término da construtora"], horizontal=True, key="modo_parcelas")
+    chave = "banco_escolhido" if modo.startswith("Prazo") else "banco_referencia"
+    col_banco = "Banco prazo escolhido (R$)" if chave == "banco_escolhido" else "Banco mesmo término (R$)"
     inicio = st.radio("Período que quero ver", ["A partir do repasse", "Todo o contrato"], horizontal=True, key="periodo_parcelas")
     corte = estado_da_divida(c, ix, b.apos_parcela).data
     plano = plano_mensal(r["cenarios"], corte if inicio == "A partir do repasse" else None)
     df = pd.DataFrame([{**x, **{k: float(v) for k, v in x.items() if isinstance(v, Decimal)}} for x in plano])
     df["Mês"] = pd.to_datetime(df["Mês"])
-    df = df[["Mês", "Construtora (R$)", col_inter, "Período"]].rename(columns={col_inter: "Inter (R$)"})
+    rotulo_banco = f"{nome} (R$)"
+    df = df[["Mês", "Construtora (R$)", col_banco, "Período"]].rename(columns={col_banco: rotulo_banco})
     fim = max(mes(r["cenarios"][k].linhas[-1].data) for k in ("construtora", chave))
     df = df[df["Mês"] <= pd.Timestamp(fim)]
-    st.caption(f"Inter em {r['cenarios'][chave].parcelas_banco} meses. As mensais, reforços, chaves e despesas separadas são somados no mês do vencimento. Valores após a quitação aparecem como zero.")
+    st.caption(f"{nome} em {r['cenarios'][chave].parcelas_banco} meses, pelo sistema {b.sistema}. As mensais, reforços, chaves e despesas separadas são somados no mês do vencimento. Valores após a quitação aparecem como zero.")
     a, d = st.columns(2)
-    for container, rotulo, k in ((a, "Construtora", "construtora"), (d, "Inter", chave)):
+    for container, rotulo, k in ((a, "Construtora", "construtora"), (d, nome, chave)):
         mensais = valores_mensais(r["cenarios"][k], corte)
         with container:
             st.markdown(f"**{rotulo} após o repasse**")
             st.write(f"Primeiro mês: **{reais(mensais[0]['Pagamento'])}** · Maior mês: **{reais(max(x['Pagamento'] for x in mensais))}** · Último mês: **{reais(mensais[-1]['Pagamento'])}**")
-    grafico_mensal(df, ["Construtora (R$)", "Inter (R$)"])
+    grafico_mensal(df, ["Construtora (R$)", rotulo_banco])
     anos = ["Todos"] + [str(a) for a in sorted(df["Mês"].dt.year.unique())]
     if st.session_state.get("ano_parcelas") not in anos:
         st.session_state["ano_parcelas"] = "Todos"
     ano = st.selectbox("Filtrar os pagamentos por ano", anos, key="ano_parcelas")
     st.markdown("**Composição de cada parcela**")
-    detalhar = st.radio("De qual plano você quer ver a composição?", ["Construtora", "Inter"],
+    detalhar = st.radio("De qual plano você quer ver a composição?", ["Construtora", "Banco em análise"],
         horizontal=True, key="plano_composicao")
     chave_detalhe = "construtora" if detalhar == "Construtora" else chave
     composicao = composicao_parcelas(r["cenarios"][chave_detalhe], corte if inicio == "A partir do repasse" else None)
@@ -2921,36 +3300,41 @@ def tela_parcelas(r):
         format="R$ %.2f", help="Soma da amortização base, correção monetária paga, juros, seguros, tarifas e despesas.")
     st.dataframe(parcelas, hide_index=True, width="stretch", height=460, column_config=formatos)
     st.caption("Total da parcela = amortização base + correção monetária paga + juros + seguros + tarifas e despesas. O saldo é informativo e fica fora dessa soma.")
-    st.caption("A correção paga é a parte da atualização que compõe aquele pagamento. No Inter, ela também pode incluir correção anterior incorporada ao saldo no repasse. A atualização integral do saldo aparece no cronograma técnico abaixo.")
+    st.caption("A correção paga é a parte da atualização que compõe aquele pagamento. No banco, ela também pode incluir correção anterior incorporada ao saldo no repasse. A atualização integral do saldo aparece no cronograma técnico abaixo.")
     st.markdown("**Comparação dos totais por mês**")
     exibir = df if ano == "Todos" else df[df["Mês"].dt.year == int(ano)]
     st.dataframe(exibir, hide_index=True, width="stretch", height=320, column_config={
         "Mês": st.column_config.DateColumn(format="MM/YYYY"),
         "Construtora (R$)": st.column_config.NumberColumn(format="R$ %.2f"),
-        "Inter (R$)": st.column_config.NumberColumn(format="R$ %.2f")})
-    st.caption("A correção continua nos meses futuros usando as médias escolhidas. Por isso a parcela do SAC pode subir com o IPCA. Os valores passados desta tela são simulados; não substituem seu extrato.")
+        rotulo_banco: st.column_config.NumberColumn(format="R$ %.2f")})
+    st.caption("A correção continua nos meses futuros usando as médias escolhidas. Por isso a prestação pode subir com o indexador, mesmo no SAC. Os valores passados desta tela são simulados; não substituem seu extrato.")
     arquivos_resultado(r)
     notas_resultado(r)
     with st.expander("Cronograma técnico: índices e atualização do saldo"):
-        k = st.selectbox("Cronograma", ["construtora", "inter_referencia", "inter_escolhido"],
+        k = st.selectbox("Cronograma", ["construtora", "banco_referencia", "banco_escolhido"],
             format_func=lambda x: r["cenarios"][x].nome, key="cenario_tabela")
         st.dataframe(pd.DataFrame(linhas_exportaveis(r["cenarios"][k])), hide_index=True, width="stretch", height=380)
 
 
-def quadro_estudo(linhas):
+def quadro_estudo(linhas, nome):
     return pd.DataFrame([{"Opção": "Manter construtora" if x["acao"] == "Manter construtora" else f"Após {x['apos_parcela']} parcelas",
-        "Primeiro mês no Inter": date.fromisoformat(x["primeira_inter"]).strftime("%m/%Y") if x["primeira_inter"] else "—",
-        "Meses no banco": x["prazo_inter"], "Total da compra": reais(x["total"]),
-        "Valor financiado": reais(x["principal_inter"]), "Primeira bancária": reais(x["primeira_prestacao"]),
+        f"Primeiro mês em {nome}": date.fromisoformat(x["primeira_banco"]).strftime("%m/%Y") if x["primeira_banco"] else "—",
+        "Meses no banco": x["prazo_banco"], "Total da compra": reais(x["total"]),
+        "Valor financiado": reais(x["principal_banco"]), "À vista no repasse": reais(x["complemento_a_vista"]),
+        "Primeira bancária": reais(x["primeira_prestacao"]),
         "Dentro dos limites": "Sim" if x["elegivel"] else "Não", "Último desembolso": date.fromisoformat(x["termino"]).strftime("%m/%Y")} for x in linhas])
 
 
 def tela_estudo(r):
-    c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
     st.subheader("Qual mês de transferência tem a menor soma?")
-    st.write("O estudo paga a construtora até cada mês, transfere o saldo corrigido e soma os pagamentos anteriores com as prestações futuras do Inter. Continuar na construtora também participa da comparação.")
+    r = escolher_banco(r)
+    if r is None:
+        return
+    c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
+    nome = b.instituicao
+    st.write(f"O estudo paga a construtora até cada mês, transfere o saldo corrigido e soma os pagamentos anteriores com as prestações futuras de {nome}. Continuar na construtora também participa da comparação.")
     criterio = st.radio("Como comparar os prazos?", ["Mesmo término do contrato", "Prazo bancário fixo"],
-        format_func=lambda x: "Terminar junto com a construtora" if x.startswith("Mesmo") else f"Usar sempre {b.prazo_meses} meses no Inter", key="criterio_estudo")
+        format_func=lambda x: "Terminar junto com a construtora" if x.startswith("Mesmo") else f"Usar sempre {b.prazo_meses} meses em {nome}", key="criterio_estudo")
     with st.expander("Aplicar limites de caixa e crédito — opcional"):
         inicio = int(inteiro("Parcelas pós-chaves já pagas", "inicio_estudo", 0, 0, 99))
         limite = moeda_input("Máximo mensal antes do repasse (R$)", "limite_mensal")
@@ -2961,7 +3345,7 @@ def tela_estudo(r):
         return
     restr = RestricoesEstudo(inicio, dinheiro(limite), dinheiro(minimo))
     if asdict(r["limites"]) != asdict(restr):
-        r["estudo"], r["limites"] = estudar_momentos(c, b, ix, restr), restr
+        r["estudo"], r["limites"] = estudar_momentos(c, b, ix, restr, r["perfil"].avaliacao_usada(c)), restr
     linhas = [x for x in r["estudo"] if x["criterio"] == criterio]
     melhor = melhor_momento(r["estudo"], criterio)
     if melhor is None:
@@ -2974,48 +3358,53 @@ def tela_estudo(r):
             a.metric("Menor soma estimada da compra", reais(melhor["total"]))
             d.metric("Redução frente à construtora", reais(melhor["economia_construtora"]))
             if melhor["acao"] == "Transferir":
-                st.write(f"Primeira bancária em **{date.fromisoformat(melhor['primeira_inter']):%m/%Y}**; crédito de **{reais(melhor['principal_inter'])}** em **{melhor['prazo_inter']} meses**.")
+                st.write(f"Primeira prestação em **{date.fromisoformat(melhor['primeira_banco']):%m/%Y}**; crédito de **{reais(melhor['principal_banco'])}** em **{melhor['prazo_banco']} meses**"
+                         + (f"; **{reais(melhor['complemento_a_vista'])}** à vista no repasse, por causa da cota." if melhor["complemento_a_vista"] else "."))
         st.caption("Melhor momento dentro das hipóteses e dos limites informados. Prazos maiores podem reduzir a prestação e aumentar o total.")
-    dados = pd.DataFrame([{"Parcelas pagas": x["apos_parcela"], "Total estimado": float(x["total"]),
-        "Dentro dos limites": "Sim" if x["elegivel"] else "Não", "Crédito estimado": float(x["principal_inter"])}
-        for x in linhas if x["acao"] == "Transferir"])
-    curva = alt.Chart(dados).mark_line(color="#6654B0", strokeWidth=2.5).encode(
-        x=alt.X("Parcelas pagas:Q", title="Mensais pagas antes de transferir"),
-        y=alt.Y("Total estimado:Q", title="Soma total até quitar (R$)", scale=alt.Scale(zero=False)),
-        tooltip=["Parcelas pagas:Q", alt.Tooltip("Total estimado:Q", format=",.2f"), alt.Tooltip("Crédito estimado:Q", format=",.2f"), "Dentro dos limites:N"])
-    pontos = alt.Chart(dados).mark_point(size=25).encode(x="Parcelas pagas:Q", y="Total estimado:Q",
-        color=alt.Color("Dentro dos limites:N", scale=alt.Scale(domain=["Sim", "Não"], range=["#248C89", "#D0D0DA"]), legend=alt.Legend(orient="bottom")))
-    base = next(x["total"] for x in linhas if x["acao"] == "Manter construtora")
-    ref = alt.Chart(pd.DataFrame({"Construtora": [float(base)]})).mark_rule(color="#D58435", strokeDash=[5, 5]).encode(y="Construtora:Q")
-    st.altair_chart((curva + pontos + ref).properties(height=300), width="stretch")
-    st.caption("Linha tracejada: manter a construtora. Pontos cinza: fora dos limites informados.")
+    transferencias = [x for x in linhas if x["acao"] == "Transferir"]
+    if transferencias:
+        dados = pd.DataFrame([{"Parcelas pagas": x["apos_parcela"], "Total estimado": float(x["total"]),
+            "Dentro dos limites": "Sim" if x["elegivel"] else "Não", "Crédito estimado": float(x["principal_banco"])}
+            for x in transferencias])
+        curva = alt.Chart(dados).mark_line(color="#6654B0", strokeWidth=2.5).encode(
+            x=alt.X("Parcelas pagas:Q", title="Mensais pagas antes de transferir"),
+            y=alt.Y("Total estimado:Q", title="Soma total até quitar (R$)", scale=alt.Scale(zero=False), axis=alt.Axis(labelExpr=EIXO_MILHAR)),
+            tooltip=["Parcelas pagas:Q", alt.Tooltip("Total estimado:Q", format=",.2f"), alt.Tooltip("Crédito estimado:Q", format=",.2f"), "Dentro dos limites:N"])
+        pontos = alt.Chart(dados).mark_point(size=25).encode(x="Parcelas pagas:Q", y="Total estimado:Q",
+            color=alt.Color("Dentro dos limites:N", scale=alt.Scale(domain=["Sim", "Não"], range=["#248C89", "#D0D0DA"]), legend=alt.Legend(orient="bottom")))
+        base = next(x["total"] for x in linhas if x["acao"] == "Manter construtora")
+        ref = alt.Chart(pd.DataFrame({"Construtora": [float(base)]})).mark_rule(color="#D58435", strokeDash=[5, 5]).encode(y="Construtora:Q")
+        st.altair_chart((curva + pontos + ref).properties(height=300), width="stretch")
+        st.caption("Linha tracejada: manter a construtora. Pontos cinza: fora dos limites informados.")
     melhores = sorted((x for x in linhas if x["elegivel"]), key=lambda x: x["total"])[:5]
     if melhores:
         st.markdown("**As cinco menores somas**")
-        st.dataframe(quadro_estudo(melhores), hide_index=True, width="stretch")
+        st.dataframe(quadro_estudo(melhores, nome), hide_index=True, width="stretch")
     with st.expander("Conferir todos os meses testados"):
-        st.dataframe(quadro_estudo(linhas), hide_index=True, width="stretch", height=380)
+        st.dataframe(quadro_estudo(linhas, nome), hide_index=True, width="stretch", height=380)
     arquivos_resultado(r)
     notas_resultado(r)
 
 
 def explicacao_modelo(r):
     with st.expander("Entenda as hipóteses usadas nesta estimativa"):
+        c, b, ix = r["contrato"], r["banco"], r["indices"]
         st.write("Construtora: entrada, mensais e reforços reduzem a dívida. A correção é distribuída proporcionalmente no que ainda está em aberto. Os juros são simples: a taxa mensal é multiplicada pelos meses decorridos, sem capitalização anual.")
-        st.write("Inter: SAC, juros sobre o saldo corrigido e amortização recalculada no prazo restante. A inflação futura é estimada pela média mensal escolhida, podendo aumentar as prestações.")
-        st.write("O seguro automático usa a proposta de referência como aproximação: DFI proporcional ao imóvel e MIP proporcional ao saldo. Não reproduz faixas etárias. A taxa de 10,02% é uma sugestão dessa proposta; outras cotações podem diferir.")
-        c, ix = r["contrato"], r["indices"]
+        st.write(f"{b.instituicao}: sistema {b.sistema}, com o saldo corrigido todo mês por {b.indexador} e juros sobre o saldo corrigido. "
+                 "No SAC a amortização é o saldo corrigido dividido pelo prazo restante; na Price a prestação é recalculada sobre o saldo corrigido e o prazo restante. "
+                 "A inflação futura é estimada pela média mensal escolhida e pode aumentar as prestações.")
+        st.write("O seguro automático usa uma proposta real como aproximação: DFI proporcional ao imóvel e MIP proporcional ao saldo, igual para todos os bancos. Não reproduz faixas etárias nem a apólice de cada banco.")
         st.caption(f"Correção da construtora: {c.ordem_correcao} dos pagamentos. Defasagens em meses: INCC {ix.defasagem_incc if ix.defasagem_incc is not None else ix.defasagem}, IPCA construtora {ix.defasagem}, IPCA banco {ix.defasagem_banco if ix.defasagem_banco is not None else ix.defasagem}, TR banco {ix.defasagem_tr}. O marco conta como primeiro mês de juros.")
-        st.write("Fontes sobre o funcionamento do financiamento:")
+        st.write("Explicações do Inter sobre SAC, correção e seguros, que valem como referência geral:")
         for rotulo, url in FONTES_INTER.items():
             st.markdown(f"- [{rotulo}]({url})")
-        st.download_button("Baixar todos os dados (.zip)", pacote_resultados(c, r["banco"], ix, r["origem"], r["cenarios"], r["estudo"], r["limites"]),
+        st.download_button("Baixar todos os dados (.zip)", pacote_resultados(c, b, ix, r["origem"], r["cenarios"], r["estudo"], r["limites"]),
             "resultados_financiamento.zip", "application/zip", key="baixar_resultados")
 
 
-# TELA MULTIBANCOS
-COLUNAS_BANCOS = ["Comparar", "Banco / linha", "Indexador", "Taxa (% a.a.)", "Tipo da taxa",
-                  "Prazo (meses)", "Tarifa mensal (R$)", "Despesas financiadas (R$)"]
+# TELA COMPARAR BANCOS
+COLUNAS_BANCOS = ["Comparar", "Banco / linha", "Indexador", "Taxa (% a.a.)", "Tipo da taxa", "Sistema",
+                  "Prazo (meses)", "Cota máx. (%)", "Tarifa mensal (R$)", "Despesas financiadas (R$)"]
 TIPOS_TAXA = {"Efetiva": "efetiva", "Nominal": "nominal"}
 EIXO_MILHAR = "replace(format(datum.value, ',.0f'), regexp(',', 'g'), '.')"
 
@@ -3032,15 +3421,20 @@ def limpar_registros(registros) -> list[dict]:
 
 def linhas_bancos(ofertas) -> list[dict]:
     return [{"Comparar": bool(o.ativo), "Banco / linha": o.nome, "Indexador": o.indexador,
-             "Taxa (% a.a.)": float(o.taxa_pct), "Tipo da taxa": o.tipo_taxa.capitalize(),
-             "Prazo (meses)": int(o.prazo_meses), "Tarifa mensal (R$)": float(o.tarifa_mensal),
+             "Taxa (% a.a.)": float(o.taxa_pct), "Tipo da taxa": o.tipo_taxa.capitalize(), "Sistema": o.sistema,
+             "Prazo (meses)": int(o.prazo_meses), "Cota máx. (%)": float(o.cota_pct),
+             "Tarifa mensal (R$)": float(o.tarifa_mensal),
              "Despesas financiadas (R$)": float(o.despesas_financiadas)} for o in ofertas]
 
 
 def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[str]]:
-    """Converte a tabela editada em ofertas válidas e devolve avisos das linhas ignoradas."""
+    """Converte a tabela editada em ofertas válidas e devolve avisos das linhas ignoradas.
+
+    A forma de operar (sistemas oferecidos, prazo máximo, exigências da linha) acompanha o
+    nome do banco pesquisado, mesmo quando você troca a taxa pela da sua proposta.
+    """
     referencia = {o.nome: o for o in pesquisadas}
-    ofertas, avisos = [], []
+    ofertas, avisos, usados = [], [], set()
     for n, r in enumerate(limpar_registros(registros), 1):
         nome = str(r.get("Banco / linha") or "").strip()
         taxa = r.get("Taxa (% a.a.)")
@@ -3054,10 +3448,13 @@ def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[s
             taxa = decimal(taxa).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
             indexador = r.get("Indexador") or "TR"
             tipo = TIPOS_TAXA.get(str(r.get("Tipo da taxa") or "Efetiva"))
+            sistema = r.get("Sistema") or "SAC"
             prazo = r.get("Prazo (meses)")
             prazo = 240 if prazo is None else prazo
             if float(prazo) != int(prazo):
                 raise ValueError(f"{nome}: o prazo deve ser um número inteiro de meses.")
+            cota = r.get("Cota máx. (%)")
+            cota = Decimal("80") if cota is None else decimal(cota).quantize(Decimal("0.01"))
             tarifa = dinheiro(r.get("Tarifa mensal (R$)") or 0)
             despesas = dinheiro(r.get("Despesas financiadas (R$)") or 0)
             ativo = True if r.get("Comparar") is None else bool(r.get("Comparar"))
@@ -3069,7 +3466,14 @@ def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[s
                 observacao, fontes = "", ()
             else:
                 origem, observacao, fontes = "Informada por você", "", ()
-            oferta = OfertaBanco(nome, indexador, taxa, tipo, int(prazo), tarifa, despesas, ativo, origem, observacao, fontes)
+            oferta = OfertaBanco(
+                nome=_unico(nome, usados), indexador=indexador, taxa_pct=taxa, tipo_taxa=tipo, prazo_meses=int(prazo),
+                tarifa_mensal=tarifa, despesas_financiadas=despesas, ativo=ativo, referencia=origem,
+                observacao=observacao, fontes=fontes, sistema=sistema, cota_pct=cota,
+                prazo_max=p.prazo_max if p else 420, sistemas=p.sistemas if p else "", opera=p.opera if p else "",
+                fontes_opera=p.fontes_opera if p else (), confirmado=p.confirmado if p else True,
+                renda_min=p.renda_min if p else ZERO, renda_max=p.renda_max if p else ZERO,
+                imovel_max=p.imovel_max if p else ZERO)
             oferta.validar()
             ofertas.append(oferta)
         except (ValueError, TypeError, InvalidOperation) as exc:
@@ -3078,7 +3482,10 @@ def ofertas_da_tabela(registros, pesquisadas) -> tuple[list[OfertaBanco], list[s
 
 
 def bancos_salvos(registros) -> list[dict]:
-    """Valida a tabela de bancos de um arquivo salvo; ignora o que não reconhecer."""
+    """Valida a tabela de bancos de um arquivo salvo; ignora o que não reconhecer.
+
+    Arquivos da versão 6.0 não tinham sistema nem cota: entram como SAC e sem limite de cota.
+    """
     linhas = []
     for r in registros if isinstance(registros, list) else []:
         try:
@@ -3090,7 +3497,9 @@ def bancos_salvos(registros) -> list[dict]:
                 "Indexador": r.get("Indexador") if r.get("Indexador") in INDEXADORES else "TR",
                 "Taxa (% a.a.)": float(decimal(r.get("Taxa (% a.a.)"))),
                 "Tipo da taxa": r.get("Tipo da taxa") if r.get("Tipo da taxa") in TIPOS_TAXA else "Efetiva",
+                "Sistema": r.get("Sistema") if r.get("Sistema") in SISTEMAS else "SAC",
                 "Prazo (meses)": int(r.get("Prazo (meses)") or 240),
+                "Cota máx. (%)": float(decimal(r.get("Cota máx. (%)") or 0)),
                 "Tarifa mensal (R$)": float(decimal(r.get("Tarifa mensal (R$)") or 0)),
                 "Despesas financiadas (R$)": float(decimal(r.get("Despesas financiadas (R$)") or 0)),
             })
@@ -3106,37 +3515,39 @@ def consolidar_bancos():
 
 
 def restaurar_bancos():
-    r = st.session_state.get("resultado")
-    modelo = r["banco"] if r else st.session_state["banco_base"]
-    linhas = linhas_bancos(ofertas_pesquisadas(modelo))
+    linhas = linhas_bancos(ofertas_pesquisadas())
     st.session_state.update(bancos_base=linhas, bancos_atual=linhas,
                             bancos_versao=st.session_state.get("bancos_versao", 0) + 1)
 
 
-def editor_bancos(despesas_padrao: float):
+def editor_bancos():
     df = pd.DataFrame(st.session_state.get("bancos_base", []), columns=COLUNAS_BANCOS)
     df = df.astype({"Comparar": "bool", "Banco / linha": "object", "Indexador": "object", "Taxa (% a.a.)": "float64",
-                    "Tipo da taxa": "object", "Prazo (meses)": "float64", "Tarifa mensal (R$)": "float64",
-                    "Despesas financiadas (R$)": "float64"}) if len(df) else df
+                    "Tipo da taxa": "object", "Sistema": "object", "Prazo (meses)": "float64", "Cota máx. (%)": "float64",
+                    "Tarifa mensal (R$)": "float64", "Despesas financiadas (R$)": "float64"}) if len(df) else df
     editado = st.data_editor(
-        df, num_rows="dynamic", hide_index=True, width="stretch", height=min(640, 42 + 35 * (len(df) + 1)),
+        df, num_rows="dynamic", hide_index=True, width="stretch", height=min(680, 42 + 35 * (len(df) + 1)),
         key=f"ed_bancos_{st.session_state.get('bancos_versao', 0)}",
         column_config={
-            "Comparar": st.column_config.CheckboxColumn("Usar", default=True, width=60,
+            "Comparar": st.column_config.CheckboxColumn("Usar", default=True, width=52,
                 help="Desmarque para tirar o banco do ranking sem apagar a linha."),
-            "Banco / linha": st.column_config.TextColumn("Banco / linha", width=200, required=True),
-            "Indexador": st.column_config.SelectboxColumn("Indexador", options=list(INDEXADORES), default="TR",
-                required=True, width=110, help="Índice que corrige o saldo devedor todo mês."),
-            "Taxa (% a.a.)": st.column_config.NumberColumn("Taxa (% a.a.)", min_value=0.0, max_value=100.0,
-                step=0.01, format="%.2f", required=True, width=105, help="Taxa anual como o banco divulga, sem o indexador."),
+            "Banco / linha": st.column_config.TextColumn("Banco / linha", width=170, required=True),
+            "Indexador": st.column_config.SelectboxColumn("Índice", options=list(INDEXADORES), default="TR",
+                required=True, width=88, help="Índice que corrige o saldo devedor todo mês."),
+            "Taxa (% a.a.)": st.column_config.NumberColumn("Taxa % a.a.", min_value=0.0, max_value=100.0,
+                step=0.01, format="%.2f", required=True, width=92, help="Taxa anual como o banco divulga, sem o indexador."),
             "Tipo da taxa": st.column_config.SelectboxColumn("Tipo", options=list(TIPOS_TAXA), default="Efetiva",
-                required=True, width=90, help="Efetiva é convertida para a nominal equivalente antes do cálculo mensal."),
-            "Prazo (meses)": st.column_config.NumberColumn("Prazo (meses)", min_value=1, max_value=420, step=1,
-                default=240, format="%d", width=120, help="Usado na opção 'Prazo de cada banco'."),
-            "Tarifa mensal (R$)": st.column_config.NumberColumn("Tarifa/mês (R$)", min_value=0.0, step=1.0,
-                default=25.0, format="%.2f", width=125),
-            "Despesas financiadas (R$)": st.column_config.NumberColumn("Despesas (R$)", min_value=0.0,
-                step=100.0, default=despesas_padrao, format="%.2f", width=120, help="Somadas ao saldo de quitação no crédito deste banco."),
+                required=True, width=82, help="Efetiva é convertida para a nominal equivalente antes do cálculo mensal."),
+            "Sistema": st.column_config.SelectboxColumn("Sistema", options=list(SISTEMAS), default="SAC",
+                required=True, width=82, help="SAC: amortização constante, prestação decrescente. Price: prestação nivelada, mais juros no total. Veja abaixo quais bancos oferecem cada um; na Caixa, a Price tem cota de 70%."),
+            "Prazo (meses)": st.column_config.NumberColumn("Meses", min_value=1, max_value=420, step=1,
+                default=240, format="%d", width=68, help="Prazo em meses, usado na opção 'Prazo de cada banco'."),
+            "Cota máx. (%)": st.column_config.NumberColumn("Cota %", min_value=0.0, max_value=100.0, step=5.0,
+                default=80.0, format="%.0f", width=68, help="Crédito máximo em % da avaliação do imóvel. Zero: sem limite."),
+            "Tarifa mensal (R$)": st.column_config.NumberColumn("Tarifa/mês", min_value=0.0, step=1.0,
+                default=25.0, format="%.2f", width=90, help="Tarifa mensal de administração, em reais."),
+            "Despesas financiadas (R$)": st.column_config.NumberColumn("Despesas", min_value=0.0,
+                step=100.0, default=5000.0, format="%.2f", width=92, help="Somadas ao saldo de quitação no crédito deste banco (avaliação, registro, ITBI, se financiados)."),
         })
     st.session_state["bancos_atual"] = editado.to_dict("records")
     return editado
@@ -3177,23 +3588,25 @@ def reais_sinal(valor) -> str:
     return reais(valor) if valor >= 0 else "− " + reais(-valor)
 
 
-def podio(ranking):
-    medalhas = ["1º lugar · menor soma", "2º lugar", "3º lugar"]
+def podio(ranking, por_vp=False):
+    medalhas = ["1º lugar · menor " + ("valor presente" if por_vp else "soma"), "2º lugar", "3º lugar"]
     cartoes = []
     for i, r in enumerate(ranking[:3]):
+        valor, economia = (r["valor_presente"], r["economia_vp"]) if por_vp else (r["total"], r["economia"])
         if r["tipo"] == "Construtora":
             detalhe = "Referência da comparação · sem repasse"
-        elif r["economia"] >= 0:
-            detalhe = f"Economiza <b>{reais(r['economia'])}</b> frente à construtora"
+        elif economia >= 0:
+            detalhe = f"Economiza <b>{reais(economia)}</b> frente à construtora"
         else:
-            detalhe = f"Custa <b>{reais(-r['economia'])}</b> a mais que a construtora"
-        linha = (f"{html.escape(r['indexador'])} + {html.escape(r['taxa_informada'])} · {r['prazo']} meses"
+            detalhe = f"Custa <b>{reais(-economia)}</b> a mais que a construtora"
+        linha = (f"{html.escape(r['indexador'])} + {html.escape(r['taxa_informada'])} · {r['sistema']} · {r['prazo']} meses"
                  if r["tipo"] == "Banco" else f"{r['prazo']} mensais restantes")
+        extra = f'<div class="detalhe">À vista no repasse: <b>{reais(r["complemento"])}</b></div>' if r["complemento"] else ""
         cartoes.append(
             f'<div class="cartao{" primeiro" if i == 0 else ""}"><div class="posicao">{medalhas[i]}</div>'
-            f'<div class="nome">{html.escape(r["opcao"])}</div><div class="total">{reais(r["total"])}</div>'
+            f'<div class="nome">{html.escape(r["opcao"])}</div><div class="total">{reais(valor)}</div>'
             f'<div class="detalhe">{linha}</div><div class="detalhe">{detalhe}</div>'
-            f'<div class="detalhe">1ª prestação: <b>{reais(r["primeira_prestacao"])}</b></div></div>')
+            f'<div class="detalhe">1ª prestação: <b>{reais(r["primeira_prestacao"])}</b></div>{extra}</div>')
     st.markdown(f'<div class="podio">{"".join(cartoes)}</div>', unsafe_allow_html=True)
 
 
@@ -3254,99 +3667,159 @@ def tabela_ranking(ranking):
     return pd.DataFrame([{
         "#": r["posicao"], "Opção": r["opcao"],
         "Taxa informada": r["taxa_informada"] if r["tipo"] == "Construtora" else f"{r['indexador']} + {r['taxa_informada']}",
-        "Nominal no SAC": "—" if r["tipo"] == "Construtora" else pct_br(r["nominal_pct"], 4) + " a.a.",
-        "Prazo": f"{r['prazo']} meses", "Total da compra": reais(r["total"]),
+        "Sistema": r["sistema"], "Prazo": f"{r['prazo']} meses",
+        "Total da compra": reais(r["total"]),
         "Economia frente à construtora": "—" if r["tipo"] == "Construtora" else reais_sinal(r["economia"]),
+        "Valor presente": reais(r["valor_presente"]),
         "1ª prestação": reais(r["primeira_prestacao"]), "Maior mês após o repasse": reais(r["maior_mes_pos"]),
+        "À vista no repasse": "—" if not r["complemento"] else reais(r["complemento"]),
         "Crédito": "—" if r["tipo"] == "Construtora" else reais(r["credito"]),
+        "Atenção": "—" if not r["alertas"] else f"{len(r['alertas'])} ponto(s)",
         "Origem da taxa": r["referencia"],
     } for r in ranking])
 
 
+def ficha_bancos(ofertas):
+    """Como cada banco opera: o que foi confirmado e de onde veio."""
+    st.dataframe(pd.DataFrame([{
+        "Banco / linha": o.nome, "Sistemas que oferece": o.sistemas or "Informado por você",
+        "Indexador": o.indexador, "Cota máxima": f"{o.cota_pct:.0f}% da avaliação" if o.cota_pct else "sem limite",
+        "Prazo máximo": f"{o.prazo_max} meses",
+        "Confirmado no banco": "Sim" if o.confirmado and o.opera else ("Não" if o.opera else "—"),
+    } for o in ofertas]), hide_index=True, width="stretch", height=42 + 35 * len(ofertas))
+    st.caption(REGRAS_GERAIS)
+    st.markdown(" · ".join(f"[{rotulo}]({url})" for rotulo, url in FONTES_REGRAS))
+    for o in ofertas:
+        if o.opera:
+            st.markdown(f"**{o.nome}.** {o.opera}" + ("" if o.confirmado else " *Não confirmado em página do banco.*"))
+            if o.fontes_opera:
+                st.markdown(" · ".join(f"[{rotulo}]({url})" for rotulo, url in o.fontes_opera))
+
+
 def tela_multibancos(r):
-    st.subheader("Compare todos os bancos com a construtora")
-    c, b, ix = (r[k] for k in ("contrato", "banco", "indices"))
+    st.subheader("Construtora × todos os bancos")
     st.write("Todos os bancos recebem o **mesmo saldo de quitação** no mês de repasse escolhido. "
-             "Mudam a taxa, o indexador, o prazo e os custos de cada um.")
+             "Mudam a taxa, o indexador, o sistema de amortização, a cota, o prazo e os custos de cada um.")
     a, d = st.columns([1, 1.4])
     with a:
-        apos = int(inteiro("Parcelas finais pagas à construtora antes do repasse", "apos_parcela", b.apos_parcela, 0, 99,
-            "É o mesmo corte da tela Comparar custos. Zero transfere antes da primeira das 100 parcelas."))
-    if apos != b.apos_parcela:
-        calcular(c, replace(b, apos_parcela=apos), ix, r["origem"], r["limites"])
-        r = st.session_state["resultado"]
-        b = r["banco"]
+        r = campo_corte(r)
     with d:
         modo = st.radio("Prazo no banco", ["Mesmo término da construtora", "Prazo de cada banco"],
                         horizontal=True, key="modo_multibancos",
-                        help="No mesmo término, todo banco usa as mensais que restariam na construtora.")
+                        help="No mesmo término, todo banco usa as mensais que restariam na construtora. É a comparação mais justa da soma nominal.")
+    c, modelo, ix = (r[k] for k in ("contrato", "modelo", "indices"))
     mesmo_termino = modo.startswith("Mesmo")
-    estado = estado_da_divida(c, ix, b.apos_parcela)
+    estado = estado_da_divida(c, ix, modelo.apos_parcela)
     st.markdown(
         '<div class="faixa">'
         f'<div class="item"><div class="rotulo">Saldo para quitar a construtora</div><div class="valor">{reais(estado.saldo)}</div></div>'
         f'<div class="item"><div class="rotulo">Corte do repasse</div><div class="valor">{estado.data:%m/%Y}</div></div>'
-        f'<div class="item"><div class="rotulo">Primeira prestação no banco</div><div class="valor">{vencimento(c.primeira_pos, b.apos_parcela):%m/%Y}</div></div>'
+        f'<div class="item"><div class="rotulo">Primeira prestação no banco</div><div class="valor">{vencimento(c.primeira_pos, modelo.apos_parcela):%m/%Y}</div></div>'
         f'<div class="item"><div class="rotulo">Projeção ao mês · IPCA / TR</div><div class="valor">{pct_br(ix.ipca_mensal * 100, 3)} / {pct_br(ix.tr_mensal * 100, 3)}</div></div>'
         '</div>', unsafe_allow_html=True)
 
-    pesquisadas = ofertas_pesquisadas(b)
     with st.container(border=True):
-        st.markdown("**Taxas e condições de cada banco**")
-        st.caption(f"Taxas mínimas divulgadas, pesquisadas em {TAXAS_BANCOS_PESQUISA}. Edite qualquer célula com a sua "
-                   "proposta, desmarque bancos ou adicione linhas no fim da tabela. A linha do Inter começa com as condições de Meu contrato. "
-                   "Poupex, Sicoob e Sicredi vêm desmarcados: não anunciam taxa única, então trazem a média contratada no Banco Central. "
-                   "Marque Usar para testar e troque pela taxa da sua cotação.")
-        editor_bancos(float(b.despesas_financiadas))
+        st.markdown("**Bancos, taxas e forma de operar**")
+        st.caption(f"Taxas mínimas divulgadas, pesquisadas em {TAXAS_BANCOS_PESQUISA}. Edite qualquer célula com a sua proposta, desmarque bancos "
+                   "ou adicione linhas no fim. Poupex, Sicoob e Sicredi vêm desmarcados: não anunciam taxa única, então trazem a média contratada "
+                   "no Banco Central.")
+        editor_bancos()
         a, d = st.columns([1, 2.2])
-        a.button("Restaurar taxas pesquisadas", key="restaurar_bancos", on_click=restaurar_bancos, width="stretch")
-        d.caption("Taxa efetiva é convertida para a nominal equivalente (12 × taxa mensal) antes do SAC. "
-                  "Tarifa de R$ 25,00 e despesas financiadas são hipóteses iguais para todos; ajuste conforme cada proposta.")
-    ofertas, avisos = ofertas_da_tabela(st.session_state.get("bancos_atual", []), pesquisadas)
+        a.button("Restaurar bancos pesquisados", key="restaurar_bancos", on_click=restaurar_bancos, width="stretch")
+        d.caption("Taxa efetiva é convertida para a nominal equivalente (12 × taxa mensal). Sistema e cota começam com o que cada banco pratica. "
+                  "Despesas financiadas de R$ 5.000,00 são uma hipótese igual para todos.")
+    ofertas, avisos = ofertas_da_tabela(st.session_state.get("bancos_atual", []), ofertas_pesquisadas())
     for aviso in avisos:
         st.warning(aviso)
-    if not any(o.ativo for o in ofertas):
-        st.info("Marque ao menos um banco na coluna Comparar para montar o ranking.")
+    with st.expander("Como cada banco opera: SAC ou Price, cota, prazo e fontes"):
+        ficha_bancos(ofertas)
+
+    with st.container(border=True):
+        st.markdown("**Seu perfil e o imóvel**")
+        a, d, e, f = st.columns(4)
+        with a:
+            moeda_input("Avaliação do imóvel (R$)", "perfil_avaliacao", 0,
+                "Valor que o banco deve atribuir ao imóvel na entrega. Zero usa o preço de compra, que é a hipótese mais prudente.")
+        with d:
+            moeda_input("Renda familiar bruta (R$/mês)", "perfil_renda", 0,
+                "Opcional. Serve para conferir o limite de 30% da renda e as faixas do Minha Casa, Minha Vida. Zero: não verificar.")
+        with e:
+            inteiro("Idade do comprador mais velho", "perfil_idade", 0, 0, 100,
+                "Opcional. Idade + prazo não pode passar de 80 anos e 6 meses. Zero: não verificar.")
+        with f:
+            st.number_input("Taxa para valor presente (% a.a.)", min_value=0.0, max_value=100.0, step=0.25, format="%.2f",
+                value=None if "perfil_desconto" in st.session_state else 4.72, key="perfil_desconto",
+                help="Traz os pagamentos futuros à data do corte. O padrão é o IPCA projetado (valores em poder de compra de hoje). "
+                     "Use o rendimento líquido das suas aplicações para medir custo de oportunidade.")
+        st.checkbox("Aplicar a cota máxima de cada banco: o que passar da cota é pago à vista no repasse", key="perfil_cota",
+                    value=None if "perfil_cota" in st.session_state else True)
+    try:
+        perfil = perfil_atual()
+        perfil.validar()
+    except (ValueError, TypeError, InvalidOperation) as exc:
+        st.info(f"Complete os campos do perfil: {exc}")
         return
-    assinatura = (r["assinatura"], mesmo_termino, json.dumps([asdict(o) for o in ofertas], default=str, sort_keys=True))
+    if not any(o.ativo for o in ofertas):
+        st.info("Marque ao menos um banco na coluna Usar para montar o ranking.")
+        return
+    rotulo_ordem = st.radio("Ordenar o ranking por", list(ORDENS_RANKING), horizontal=True, key="ordem_ranking")
+    ordenar = ORDENS_RANKING[rotulo_ordem]
+    assinatura = (r["assinatura"], mesmo_termino, ordenar, json.dumps([asdict(o) for o in ofertas] + [asdict(perfil)], default=str, sort_keys=True))
     if r.get("multibancos_assinatura") != assinatura:
         try:
+            falhas = []
             with st.spinner("Simulando cada banco…"):
-                r["multibancos"] = comparar_bancos(c, b, ix, ofertas, mesmo_termino)
+                r["multibancos"] = comparar_bancos(c, modelo, ix, ofertas, mesmo_termino, perfil, ordenar, falhas)
+            r["multibancos_falhas"] = falhas
             r["multibancos_assinatura"] = assinatura
         except (ValueError, ArithmeticError, TypeError, InvalidOperation) as exc:
             st.error(f"Não foi possível comparar os bancos: {exc}")
             return
     ranking = r["multibancos"]
+    for falha in r.get("multibancos_falhas", []):
+        st.warning(f"Fora do ranking: {falha}")
     construtora = next(x for x in ranking if x["tipo"] == "Construtora")
     bancos = [x for x in ranking if x["tipo"] == "Banco"]
+    if not bancos:
+        st.info("Nenhum banco pôde ser simulado com as condições atuais.")
+        return
+    por_vp = ordenar == "vp"
 
-    st.markdown("#### Ranking pela soma total da compra")
-    podio(ranking)
+    st.markdown("#### Ranking " + ("pelo valor presente" if por_vp else "pela soma total da compra"))
+    podio(ranking, por_vp)
     melhor = ranking[0]
+    medida, economia = ("valor presente", "economia_vp") if por_vp else ("soma", "economia")
     if melhor["tipo"] == "Construtora":
-        st.info(f"Neste cenário, continuar na construtora tem a menor soma. O banco mais próximo é "
-                f"{bancos[0]['opcao']}, que custa {reais(-bancos[0]['economia'])} a mais.")
+        st.info(f"Neste cenário, continuar na construtora tem o menor {medida}. O banco mais próximo é "
+                f"{bancos[0]['opcao']}, que custa {reais(-bancos[0][economia])} a mais.")
     else:
-        st.success(f"{melhor['opcao']}: menor soma neste cenário, {reais(melhor['economia'])} abaixo da construtora.")
+        st.success(f"{melhor['opcao']}: menor {medida} neste cenário, {reais(melhor[economia])} abaixo da construtora.")
     menor_parcela = min(bancos, key=lambda x: x["primeira_prestacao"])
     st.caption(f"Menor primeira prestação entre os bancos: {menor_parcela['opcao']}, com {reais(menor_parcela['primeira_prestacao'])}. "
                f"Na construtora, a próxima mensal é de {reais(construtora['primeira_prestacao'])} e o maior mês após o corte soma "
                f"{reais(construtora['maior_mes_pos'])}, contando chaves ainda em aberto. "
                "Menor soma não significa menor prestação: prazos longos aliviam o mês e aumentam o total.")
     st.dataframe(tabela_ranking(ranking), hide_index=True, width="stretch")
-    acima = [x for x in bancos if x["credito_sobre_preco"] > Decimal("0.80")]
-    if acima:
-        maior = max(acima, key=lambda x: x["credito_sobre_preco"])
-        st.warning(f"O crédito estimado chega a {pct_br(maior['credito_sobre_preco'] * 100, 1)} do preço original do imóvel. "
-                   "Os bancos costumam financiar até 80% do valor de avaliação (o MCMV Faixa 4 exige 20% de entrada). "
-                   "A avaliação na entrega pode ser maior que o preço de compra; confirme a cota antes de contar com o crédito integral.")
+    com_alerta = [x for x in bancos if x["alertas"]]
+    if com_alerta:
+        with st.expander(f"Pontos de atenção em {len(com_alerta)} banco(s): cota, renda, idade e exigências da linha", expanded=True):
+            for x in com_alerta:
+                st.markdown(f"**{x['opcao']}** — " + "; ".join(x["alertas"]) + ".")
+            if perfil.aplicar_cota:
+                st.caption(f"Cota calculada sobre {reais(perfil.avaliacao_usada(c))}"
+                           + (" (avaliação informada)." if perfil.avaliacao > 0 else " (preço de compra, pois a avaliação não foi informada).")
+                           + " Quem financia menos paga menos juros e por isso aparece com soma menor; compare também o valor à vista e o valor presente.")
+    elif not perfil.aplicar_cota:
+        acima = [x for x in bancos if x["oferta"].cota_pct and x["credito"] > c.valor_imovel * x["oferta"].cota_pct / 100]
+        if acima:
+            st.warning("A cota dos bancos está desligada, e o crédito simulado passa da cota de pelo menos um deles sobre o preço de compra. "
+                       "Ligue a opção em Seu perfil e o imóvel para ver quanto precisaria ser pago à vista.")
 
     cores = cores_das_opcoes(ranking)
     aba_total, aba_parcelas = st.tabs(["Total da compra", "Evolução mensal das parcelas"])
     with aba_total:
         grafico_totais(ranking, cores)
-        st.caption("Soma de tudo o que é pago do início ao fim: pagamentos anteriores ao repasse, prestações, seguros, tarifas e despesas.")
+        st.caption("Soma nominal de tudo o que é pago do início ao fim: pagamentos anteriores ao repasse, valor à vista no repasse, prestações, seguros, tarifas e despesas.")
     with aba_parcelas:
         opcoes = [x["opcao"] for x in ranking if x["opcao"] in cores]
         padrao = ["Construtora"] + [x["opcao"] for x in bancos if x["opcao"] in cores][:4]
@@ -3356,8 +3829,8 @@ def tela_multibancos(r):
         escolhidas = st.multiselect("Opções no gráfico", opcoes, default=None if "series_multibancos" in st.session_state else padrao,
                                     key="series_multibancos")
         grafico_evolucao(ranking, estado.data, escolhidas, cores)
-        st.caption("Desembolso de cada mês depois do repasse. No SAC a amortização é constante e os juros caem; "
-                   "a correção pelo indexador pode fazer a prestação subir nos primeiros anos."
+        st.caption("Desembolso de cada mês depois do repasse. No SAC a amortização é constante e os juros caem; na Price a prestação é nivelada. "
+                   "A correção pelo indexador pode fazer a prestação subir nos primeiros anos."
                    + (" O gráfico mostra até dezesseis bancos; os demais aparecem na tabela." if len(opcoes) < len(ranking) else ""))
         with st.expander("Ver os valores mês a mês"):
             mensal = pd.DataFrame([{k: (float(v) if isinstance(v, Decimal) else pd.Timestamp(v)) for k, v in linha.items()}
@@ -3366,43 +3839,48 @@ def tela_multibancos(r):
                 "Mês": st.column_config.DateColumn(format="MM/YYYY"),
                 **{n: st.column_config.NumberColumn(format="R$ %.2f") for n in mensal.columns if n != "Mês"}})
 
+    st.markdown("#### Detalhar um banco")
+    a, d = st.columns([1.4, 1])
+    alvo = a.selectbox("Banco para ver em detalhe", [x["opcao"] for x in bancos], key="alvo_detalhe", label_visibility="collapsed")
+    if d.button("Ver parcelas e melhor mês deste banco", key="ir_detalhe", type="primary", width="stretch"):
+        st.session_state["banco_analise"] = alvo
+        navegar(TELAS[2])
+
     st.markdown("#### Baixar a comparação")
     chave_xlsx = ("xlsx",) + assinatura
     if r.get("multibancos_xlsx_assinatura") != chave_xlsx:
-        r["multibancos_xlsx"] = exportar_multibancos_xlsx(c, b, ix, ranking, estado.data, r["origem"], mesmo_termino)
+        r["multibancos_xlsx"] = exportar_multibancos_xlsx(c, modelo, ix, ranking, estado.data, r["origem"], mesmo_termino, perfil)
         r["multibancos_xlsx_assinatura"] = chave_xlsx
     a, d, e = st.columns(3)
     a.download_button("Excel completo (.xlsx)", r["multibancos_xlsx"], "comparacao_multibancos.xlsx",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="baixar_multibancos_xlsx", type="primary", width="stretch")
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="baixar_multibancos_xlsx", width="stretch")
     d.download_button("Ranking (.csv)", csv_brasileiro(ranking_exportavel(ranking)), "ranking_multibancos.csv",
         "text/csv", key="baixar_multibancos_csv", width="stretch")
     e.download_button("Parcelas mês a mês (.csv)", csv_brasileiro(parcelas_multibancos(ranking, estado.data)),
         "parcelas_multibancos.csv", "text/csv", key="baixar_multibancos_parcelas", width="stretch")
-    st.caption("O Excel traz ranking, parcelas mês a mês, taxas com fontes e o cronograma de cada banco. "
-               "Use Salvar minha simulação, nas outras telas, para guardar também esta tabela de bancos.")
+    st.caption("O Excel traz ranking, parcelas mês a mês, taxas com fontes, a forma de operar e o cronograma de cada banco. "
+               "Em Detalhar um banco há o botão para salvar a simulação inteira (.json).")
 
     with st.expander("Fontes, datas e tipo de cada taxa", expanded=False):
-        st.caption(f"Pesquisa de {TAXAS_BANCOS_PESQUISA}. Todas são taxas mínimas ('a partir de'); a sua proposta pode vir maior. "
+        st.caption(f"Pesquisa de {TAXAS_BANCOS_PESQUISA}. As taxas anunciadas são mínimas ('a partir de'); a sua proposta pode vir maior. "
                    "Nenhuma taxa foi estimada: quando a fonte não informa se é nominal ou efetiva, isso está dito abaixo.")
         for o in ofertas:
             st.markdown(f"**{o.nome}** — {o.indexador} + {o.taxa_descrita} "
-                        f"(nominal usada no SAC: {pct_br(o.nominal_pct, 4)} a.a.; efetiva: {pct_br(o.efetiva_pct, 4)} a.a.)  \n"
+                        f"(nominal usada no cálculo: {pct_br(o.nominal_pct, 4)} a.a.; efetiva: {pct_br(o.efetiva_pct, 4)} a.a.)  \n"
                         f"*{o.referencia}.* {o.observacao}")
             if o.fontes:
                 st.markdown(" · ".join(f"[{rotulo}]({url})" for rotulo, url in o.fontes))
-        st.caption("Médias efetivamente contratadas em set/2026, segundo o Banco Central (taxas de mercado + TR): Caixa 12,05%, "
-                   "Itaú 12,14%, Bradesco 12,24%, Santander 12,31% e Banco do Brasil 14,49% a.a. Elas mostram que a taxa final "
-                   "costuma ficar acima da mínima anunciada.")
         st.caption(BANCOS_SEM_LINHA)
-    with st.expander("Hipóteses desta comparação"):
-        st.write("Cada banco quita o mesmo saldo da construtora e soma as próprias despesas financiadas. A dívida segue o SAC: "
-                 "o saldo é corrigido todo mês pelo indexador (TR, IPCA ou nenhum), a amortização é o saldo corrigido dividido "
-                 "pelo prazo restante e os juros incidem sobre o saldo corrigido.")
-        st.write(f"Meses já publicados usam os índices reais quando a fonte escolhida em Meu contrato tem histórico; os demais usam as "
-                 f"médias projetadas: IPCA {pct_br(ix.ipca_mensal * 100, 4)} e TR {pct_br(ix.tr_mensal * 100, 4)} ao mês. "
-                 f"A TR aplicada é a do mês anterior ao vencimento ({ix.defasagem_tr} mês de defasagem).")
-        st.write("Seguros usam a mesma estimativa de Meu contrato em todos os bancos; MIP e DFI reais mudam com o banco, a idade e a apólice. "
-                 "O custo efetivo total (CET) de cada proposta é o número a conferir antes de decidir.")
+    with st.expander("O que esta comparação considera e o que fica de fora"):
+        st.write("**Considera:** o mesmo saldo de quitação para todos; o sistema de amortização, o indexador e a cota de cada banco; "
+                 "tarifa mensal; despesas financiadas; seguros estimados; índices reais nos meses publicados e médias nos futuros.")
+        st.write("**Fica de fora ou é aproximado:** a taxa da sua proposta (aqui são as mínimas anunciadas); o seguro MIP pela sua idade e a apólice "
+                 "de cada banco; ITBI, escritura e registro, salvo se lançados como despesa; a tarifa de avaliação do imóvel; descontos por "
+                 "relacionamento; o uso de FGTS; e a análise de crédito, que pode reduzir a cota ou negar o financiamento.")
+        st.write(f"A TR aplicada é a do mês anterior ao vencimento ({ix.defasagem_tr} mês de defasagem); o IPCA do banco usa "
+                 f"{ix.defasagem_banco if ix.defasagem_banco is not None else ix.defasagem} meses. O valor de quitação na construtora depende da "
+                 "hipótese de juros decorridos e deve ser confirmado com ela antes de qualquer decisão.")
+        st.write("Antes de decidir, peça a simulação oficial de pelo menos três bancos e compare o **CET** (custo efetivo total), que já inclui seguros e tarifas.")
     notas_resultado(r)
 
 
@@ -3427,6 +3905,8 @@ ESTILO = """<style>
 .faixa .item{border-radius:12px;padding:.7rem .9rem;background:rgba(91,72,168,.09);border:1px solid rgba(91,72,168,.22)}
 .faixa .rotulo{font-size:.78rem;opacity:.8}
 .faixa .valor{font-size:1.2rem;font-weight:700;letter-spacing:-.01em}
+.faixa.uma{grid-template-columns:1fr;margin:.25rem 0 .6rem}
+.faixa .valor.menor{font-size:1.02rem}
 .podio{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:.3rem 0 1rem}
 .podio .cartao{border-radius:14px;padding:1rem 1.1rem;border:1px solid rgba(128,128,128,.28);background:rgba(128,128,128,.06)}
 .podio .cartao.primeiro{background:linear-gradient(135deg,rgba(91,72,168,.20),rgba(30,140,132,.20));border-color:rgba(91,72,168,.6)}
@@ -3460,17 +3940,17 @@ button[kind="primary"]:hover,[data-testid="stBaseButton-primary"]:hover{backgrou
   [data-testid="stHorizontalBlock"]{flex-wrap:wrap}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{width:100%;min-width:100%;flex:1 1 100%}
 }</style>"""
-CABECALHO = """<div class="hero"><div class="selo">Simulador de financiamento · versão 6.0</div>
+CABECALHO = """<div class="hero"><div class="selo">Simulador de financiamento · versão 7.0</div>
 <div class="titulo">Construtora × Bancos</div>
-<div class="sub">Compare o custo completo de continuar na construtora ou levar o saldo para um banco, e planeje cada parcela.</div>
-<div class="chips"><span>Inter</span><span>Caixa MCMV Faixa 4</span><span>Caixa SBPE</span><span>Banco do Brasil</span>
-<span>Santander</span><span>Itaú</span><span>Bradesco</span><span>BRB</span><span>Poupex</span><span>Sicoob</span><span>Sicredi</span></div></div>"""
+<div class="sub">Compare o custo completo de continuar na construtora ou levar o saldo para qualquer banco, e planeje cada parcela.</div>
+<div class="chips"><span>Caixa MCMV Faixa 4</span><span>Caixa SBPE</span><span>Banco do Brasil</span><span>BRB</span>
+<span>Santander</span><span>Itaú</span><span>Bradesco</span><span>Inter</span><span>Poupex</span><span>Sicoob</span><span>Sicredi</span></div></div>"""
 PASSOS = """<div class="passos">
-<div class="passo"><div class="n">1</div><div class="t">Meu contrato</div><div class="d">Preço, entrada, mensais, reforços, chaves e datas.</div></div>
-<div class="passo"><div class="n">2</div><div class="t">Comparar custos</div><div class="d">Soma do que já foi pago e do que falta: construtora ou Inter.</div></div>
-<div class="passo"><div class="n">3</div><div class="t">Parcelas futuras</div><div class="d">Tabela e gráfico de cada mês, com a composição da parcela.</div></div>
-<div class="passo"><div class="n">4</div><div class="t">Quando transferir</div><div class="d">O estudo testa todos os meses de repasse.</div></div>
-<div class="passo"><div class="n">5</div><div class="t">Comparar bancos</div><div class="d">Ranking de bancos e cooperativas contra a construtora.</div></div>
+<div class="passo"><div class="n">1</div><div class="t">Meu contrato</div><div class="d">Preço, entrada, mensais, reforços, chaves, datas e índices.</div></div>
+<div class="passo"><div class="n">2</div><div class="t">Comparar bancos</div><div class="d">Ranking da construtora contra todos os bancos, com alertas.</div></div>
+<div class="passo"><div class="n">3</div><div class="t">Detalhar um banco</div><div class="d">Construtora × o banco que você escolher, lado a lado.</div></div>
+<div class="passo"><div class="n">4</div><div class="t">Parcelas futuras</div><div class="d">Tabela e gráfico de cada mês, com a composição da parcela.</div></div>
+<div class="passo"><div class="n">5</div><div class="t">Quando transferir</div><div class="d">O estudo testa todos os meses de repasse.</div></div>
 </div>"""
 
 
@@ -3514,13 +3994,13 @@ def main():
         st.info(st.session_state.pop("aviso_importacao"))
     if not st.session_state.get("perfil"):
         st.subheader("Seu contrato, com uma estimativa simples")
-        st.write("Informe preço, entrada, mensais, semestrais, anuais e chaves. As taxas dos bancos, os seguros e as médias de INCC, IPCA e TR já vêm sugeridos e podem ser ajustados.")
+        st.write("Informe preço, entrada, mensais, semestrais, anuais e chaves. As taxas e a forma de operar de cada banco, os seguros e as médias de INCC, IPCA e TR já vêm preenchidos e podem ser ajustados.")
         st.markdown(PASSOS, unsafe_allow_html=True)
         st.caption(f"Para contratos com 100 parcelas pós-chaves e juros simples. Taxas dos bancos pesquisadas em {TAXAS_BANCOS_PESQUISA}; "
                    f"índices do Banco Central incorporados até {HISTORICO_BCB_ULTIMO['IPCA']}. Baixe os resultados em Excel ou CSV.")
         reabrir_configuracao()
         return
-    st.caption(f"Dados em uso: {st.session_state['perfil']} · Construtora em 100 parcelas pós-chaves · Valores estimados")
+    st.caption(f"Dados em uso: {st.session_state['perfil']} · Construtora em 100 parcelas pós-chaves · Valores estimados, não propostas")
     tela = st.radio("O que você quer fazer?", TELAS, horizontal=True, key="tela", on_change=ao_navegar, label_visibility="collapsed")
     st.session_state["tela_anterior"] = tela
     st.divider()
@@ -3529,18 +4009,18 @@ def main():
         return
     r = st.session_state.get("resultado")
     if r is None:
-        st.info("Preencha seu contrato e clique em Calcular para ver os resultados atualizados.")
+        st.info("Preencha seu contrato e clique em Calcular para ver a comparação atualizada.")
         if st.button("Ir para Meu contrato", key="ir_dados", type="primary"):
             navegar(TELAS[0])
         return
     if tela == TELAS[1]:
-        tela_comparacao(r)
-    elif tela == TELAS[2]:
-        tela_parcelas(r)
-    elif tela == TELAS[3]:
-        tela_estudo(r)
-    else:
         tela_multibancos(r)
+    elif tela == TELAS[2]:
+        tela_detalhe(r)
+    elif tela == TELAS[3]:
+        tela_parcelas(r)
+    else:
+        tela_estudo(r)
 
 
 if __name__ == "__main__":
