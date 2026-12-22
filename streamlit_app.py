@@ -1,4 +1,4 @@
-"""Construtora × Inter — versão 5.0, arquivo único.
+"""Construtora × Inter — versão 5.1, arquivo único.
 
 Todo o código, perfil de Wallace e referência de 240 prestações estão aqui.
 Construtora: cem mensais pós-chaves, com juros simples.
@@ -1409,6 +1409,33 @@ def valores_mensais(cenario, depois_de=None):
     return [grupos[d] for d in sorted(grupos)]
 
 
+def composicao_parcelas(cenario, depois_de=None):
+    """Componentes efetivamente pagos, por vencimento, sem somar a correção
+    integral do saldo outra vez. A correção paga já integra a amortização.
+    """
+    return [{
+        "Vencimento": l.data,
+        "Parcela": f"{l.fase} · {l.numero}" if l.numero else l.fase,
+        "Total da parcela (R$)": l.pagamento,
+        "Amortização base (R$)": l.base,
+        "Correção monetária paga (R$)": l.correcao_paga,
+        "Juros (R$)": l.juros,
+        "Seguros (R$)": l.seguros,
+        "Tarifas e despesas (R$)": l.tarifas,
+        "Saldo após pagamento (R$)": l.saldo_final,
+    } for l in cenario.linhas if depois_de is None or l.data > depois_de]
+
+
+def composicao_mensal(cenario, depois_de=None):
+    """A mesma composição, reunindo mensal, chaves e despesas no seu mês."""
+    return [{
+        "Mês": r["Mês"], "Amortização base (R$)": r["Amortização"],
+        "Correção monetária paga (R$)": r["Correção"], "Juros (R$)": r["Juros"],
+        "Seguros (R$)": r["Seguros"], "Tarifas e despesas (R$)": r["Custos"],
+        "Total do mês (R$)": r["Pagamento"], "Saldo ao fim do mês (R$)": r["Saldo"],
+    } for r in valores_mensais(cenario, depois_de)]
+
+
 def plano_mensal(cenarios, depois_de=None):
     chaves = ["construtora", "inter_referencia", "inter_escolhido"]
     mapas = {k: {r["Mês"]: r["Pagamento"] for r in valores_mensais(cenarios[k], depois_de)} for k in chaves}
@@ -1594,6 +1621,34 @@ def exportar_xlsx(c, b, ix, cenarios, estudo=None, restricoes=None, origem="Proj
     fim_plano = len(plano) + 6
     plano_ws.freeze_panes(6, 2)
     plano_ws.autofilter(5, 1, fim_plano - 1, 5)
+
+    # Composição mensal legível em abas próprias. Os componentes vêm dos
+    # cronogramas de vencimentos; o total soma só o que é pago no mês.
+    abas_composicao = {"construtora": "Mensal construtora",
+        "inter_referencia": "Mensal Inter mesmo prazo", "inter_escolhido": "Mensal Inter escolhido"}
+    for chave, aba in abas_composicao.items():
+        registros = composicao_mensal(cenarios[chave])
+        colunas = list(registros[0])
+        ws = folha(aba, "Composição mensal dos pagamentos", colunas, [16, 22, 25, 20, 20, 23, 23, 24])
+        ws.write_string(2, 1, cenarios[chave].nome, nota)
+        ws.write_string(4, 1, "O total soma base + correção paga + juros + seguros + tarifas e despesas. O saldo não entra na soma.", nota)
+        nome, fim = nomes[chave], limites_raw[chave]
+        for i, registro in enumerate(registros, 6):
+            celula(ws, i, 1, registro["Mês"], mesfmt)
+            for j, coluna_raw in enumerate(["E", "F", "G", "H", "I"], 2):
+                valor = registro[colunas[j - 1]]
+                formula = f'=SUMIFS(\'{nome}\'!${coluna_raw}$7:${coluna_raw}${fim},\'{nome}\'!$B$7:$B${fim},">="&$B{i+1},\'{nome}\'!$B$7:$B${fim},"<"&EDATE($B{i+1},1))'
+                ws.write_formula(i, j, formula, moeda, float(valor))
+            ws.write_formula(i, 7, f"=SUM(C{i+1}:G{i+1})", moeda, float(registro["Total do mês (R$)"]))
+            celula(ws, i, 8, registro["Saldo ao fim do mês (R$)"])
+        fim_composicao = len(registros) + 6
+        ws.write_string(fim_composicao, 1, "TOTAL DO PERÍODO", cab)
+        for j in range(2, 8):
+            letra = chr(65 + j)
+            total = sum((r[colunas[j - 1]] for r in registros), ZERO)
+            ws.write_formula(fim_composicao, j, f"=SUM({letra}7:{letra}{fim_composicao})", totalfmt, float(total))
+        ws.freeze_panes(6, 2)
+        ws.autofilter(5, 1, fim_composicao - 1, 8)
 
     rotulos = ["Soma total da compra", "Pagamentos até o corte", "Pagamentos depois do corte", "Acima do preço original",
                "Maior mês do contrato", "Crédito bancário", "Meses no banco", "Primeira mensal bancária", "Último desembolso"]
@@ -2053,7 +2108,7 @@ def notas_resultado(r):
 
 
 def arquivos_resultado(r):
-    assinatura = assinatura_dados(r["contrato"], r["banco"], r["indices"]) + json.dumps(asdict(r["limites"]), default=str).encode()
+    assinatura = b"5.1:" + assinatura_dados(r["contrato"], r["banco"], r["indices"]) + json.dumps(asdict(r["limites"]), default=str).encode()
     if r.get("xlsx_assinatura") != assinatura:
         r["xlsx"] = exportar_xlsx(r["contrato"], r["banco"], r["indices"], r["cenarios"],
             r["estudo"], r["limites"], r["origem"])
@@ -2063,7 +2118,7 @@ def arquivos_resultado(r):
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="baixar_excel", width="stretch")
     b.download_button("Salvar minha simulação (.json)", parametros_json(r["contrato"], r["banco"], r["indices"], r["origem"], r["limites"]),
         "parametros.json", "application/json", key="salvar_parametros", width="stretch")
-    st.caption("Excel: resumo, pagamentos mensais, cronogramas, parâmetros e estudo de transferência. JSON: reabre seus dados no aplicativo.")
+    st.caption("Excel: resumo, totais e composição mensal das parcelas, cronogramas, parâmetros e estudo de transferência. JSON: reabre seus dados no aplicativo.")
 
 
 def cartao_cenario(titulo, cs, corte, detalhe):
@@ -2175,15 +2230,34 @@ def tela_parcelas(r):
     if st.session_state.get("ano_parcelas") not in anos:
         st.session_state["ano_parcelas"] = "Todos"
     ano = st.selectbox("Filtrar os pagamentos por ano", anos, key="ano_parcelas")
+    st.markdown("**Composição de cada parcela**")
+    detalhar = st.radio("De qual plano você quer ver a composição?", ["Construtora", "Inter"],
+        horizontal=True, key="plano_composicao")
+    chave_detalhe = "construtora" if detalhar == "Construtora" else chave
+    composicao = composicao_parcelas(r["cenarios"][chave_detalhe], corte if inicio == "A partir do repasse" else None)
+    parcelas = pd.DataFrame([{k: float(v) if isinstance(v, Decimal) else v for k, v in linha.items()} for linha in composicao])
+    parcelas["Vencimento"] = pd.to_datetime(parcelas["Vencimento"])
+    if ano != "Todos":
+        parcelas = parcelas[parcelas["Vencimento"].dt.year == int(ano)]
+    if parcelas.empty:
+        st.info("Não há parcelas deste plano no período selecionado.")
+    formatos = {col: st.column_config.NumberColumn(format="R$ %.2f") for col in parcelas if "(R$)" in col}
+    formatos["Vencimento"] = st.column_config.DateColumn(format="DD/MM/YYYY")
+    formatos["Total da parcela (R$)"] = st.column_config.NumberColumn("Total da parcela (R$)",
+        format="R$ %.2f", help="Soma da amortização base, correção monetária paga, juros, seguros, tarifas e despesas.")
+    st.dataframe(parcelas, hide_index=True, width="stretch", height=460, column_config=formatos)
+    st.caption("Total da parcela = amortização base + correção monetária paga + juros + seguros + tarifas e despesas. O saldo é informativo e fica fora dessa soma.")
+    st.caption("A correção paga é a parte da atualização que compõe aquele pagamento. No Inter, ela também pode incluir correção anterior incorporada ao saldo no repasse. A atualização integral do saldo aparece no cronograma técnico abaixo.")
+    st.markdown("**Comparação dos totais por mês**")
     exibir = df if ano == "Todos" else df[df["Mês"].dt.year == int(ano)]
-    st.dataframe(exibir, hide_index=True, width="stretch", height=460, column_config={
+    st.dataframe(exibir, hide_index=True, width="stretch", height=320, column_config={
         "Mês": st.column_config.DateColumn(format="MM/YYYY"),
         "Construtora (R$)": st.column_config.NumberColumn(format="R$ %.2f"),
         "Inter (R$)": st.column_config.NumberColumn(format="R$ %.2f")})
     st.caption("A correção continua nos meses futuros usando as médias escolhidas. Por isso a parcela do SAC pode subir com o IPCA. Os valores passados desta tela são simulados; não substituem seu extrato.")
     arquivos_resultado(r)
     notas_resultado(r)
-    with st.expander("Ver amortização, juros e seguros em cada vencimento"):
+    with st.expander("Cronograma técnico: índices e atualização do saldo"):
         k = st.selectbox("Cronograma", ["construtora", "inter_referencia", "inter_escolhido"],
             format_func=lambda x: r["cenarios"][x].nome, key="cenario_tabela")
         st.dataframe(pd.DataFrame(linhas_exportaveis(r["cenarios"][k])), hide_index=True, width="stretch", height=380)
